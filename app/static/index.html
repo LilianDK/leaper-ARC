@@ -94,15 +94,15 @@
 
     <div id="view-graph" hidden>
       <div class="results-head">
-        <label class="graph-option"><span class="label">Gruppieren nach</span> <select id="graph-group" class="input"></select></label>
+        <span class="label">Ebenen</span>
         <label class="graph-option"><input id="graph-shares" type="checkbox" checked> Konzern</label>
-        <label class="graph-option"><input id="graph-links" type="checkbox" checked> <span id="graph-links-name"></span></label>
+        <span id="graph-attributes" class="graph-attributes"></span>
         <span class="spacer"></span>
         <button id="graph-out" class="secondary" type="button" aria-label="Verkleinern">−</button>
         <button id="graph-in" class="secondary" type="button" aria-label="Vergrößern">+</button>
         <button id="graph-fit" class="secondary" type="button">Einpassen</button>
       </div>
-      <p id="graph-hint" class="hint" hidden>Zum Gruppieren fehlt ein Attribut vom Typ Auswahl oder Mehrfachauswahl. Ein Admin kann zum Beispiel „Industrie“ anlegen.</p>
+      <p id="graph-hint" class="hint" hidden>Für eine Industrie-Ebene fehlt ein Attribut vom Typ Auswahl oder Mehrfachauswahl. Ein Admin kann es anlegen.</p>
       <p id="graph-empty" class="hint" hidden>Noch keine Geschäftspartner.</p>
       <div id="graph-box" class="graph-box">
         <svg id="graph" role="group" aria-label="Graph der Geschäftspartner"></svg>

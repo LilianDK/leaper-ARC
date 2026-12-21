@@ -52,9 +52,14 @@ angemeldeten Nutzer.
 
 ## Graph
 
-Der Graph zeigt, welche Unternehmen zu welcher Industrie gehören, dazu Konzernverbindungen (gestrichelt, mit Anteil) und OPIDs.
-Unternehmen mit derselben OPID-Bezeichnung hängen am selben Knoten. Ein Klick hebt die Verbindungen eines Knotens hervor. Gruppieren
-lässt sich nach jedem Attribut vom Typ Auswahl oder Mehrfachauswahl, OPID steht hier für alle Attribute vom Typ Links.
+Der Graph zeigt die Beziehungen als Hierarchie, je Stufe auf einer durchscheinenden Ebene: Industrien, Mütter und eigenständige
+Unternehmen, Töchter, Enkel und weitere Stufen, OPIDs. Konzernverbindungen sind gestrichelt und tragen den Anteil.
+Unternehmen mit derselben OPID-Bezeichnung hängen am selben Knoten. Ein Klick hebt die Verbindungen eines Knotens hervor. Ab 26
+Konzernverbindungen stehen die Anteile nur noch am angeklickten Knoten.
+
+Jedes Attribut vom Typ Auswahl, Mehrfachauswahl oder Links bekommt eine eigene Ebene, die sich ein- und ausblenden lässt. Angelegt sind
+zwei Industrie-Attribute mit den Platzhaltern „Industrie A“ und „Industrie B“. Namen und Auswahlwerte legt der Admin unter
+„Attribute verwalten“ fest, sie gelten dann auch im Graphen.
 
 ## Dokumente
 

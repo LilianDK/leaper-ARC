@@ -38,9 +38,11 @@ DEFAULT_ATTRIBUTES = [
     ("Ort", "text", False, []),
 ]
 # Seit 1.1.0. Kommen auch in vorhandene Installationen, aber nur einmal: Danach entscheidet der Admin.
+INDUSTRIES = ["Automobil", "Energie", "Finanzen", "Gesundheit", "Handel", "IT und Telekommunikation", "Logistik",
+              "Maschinenbau", "Öffentlicher Sektor"]
 ATTRIBUTES_1_1 = [
-    ("Industrie", "multi", False, ["Automobil", "Energie", "Finanzen", "Gesundheit", "Handel", "IT und Telekommunikation",
-                                   "Logistik", "Maschinenbau", "Öffentlicher Sektor"]),
+    ("Industrie A", "multi", False, INDUSTRIES),  # Platzhalternamen, der Admin benennt beide um
+    ("Industrie B", "multi", False, INDUSTRIES),
     ("OPID", "links", False, []),
 ]
 

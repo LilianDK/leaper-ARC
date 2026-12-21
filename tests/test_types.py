@@ -10,12 +10,12 @@ LINKS = {"type": "links"}
 
 
 def test_mehrfachauswahl(client):
-    industry = str(ids(client)["Industrie"])
-    assert create(client, Name="A", Industrie=["Logistik", "Energie"]).json()["values"][industry] == ["Energie", "Logistik"]
-    assert create(client, Name="B", Industrie=["Raumfahrt"]).status_code == 400
-    assert create(client, Name="C", Industrie=[]).json()["values"][industry] is None
+    industry = str(ids(client)["Industrie A"])
+    assert create(client, Name="A", **{"Industrie A": ["Logistik", "Energie"]}).json()["values"][industry] == ["Energie", "Logistik"]
+    assert create(client, Name="B", **{"Industrie A": ["Raumfahrt"]}).status_code == 400
+    assert create(client, Name="C", **{"Industrie A": []}).json()["values"][industry] is None
     attributes = table(client)["attributes"]
-    a = next(x for x in attributes if x["name"] == "Industrie")
+    a = next(x for x in attributes if x["name"] == "Industrie A")
     options = a["options"]
     a["type"] = "select"
     assert save(client, attributes).status_code == 409  # zwei Werte passen nicht in eine einfache Auswahl
@@ -63,7 +63,7 @@ def test_vorhandene_installation_bekommt_neue_attribute_einmal(tmp_path, monkeyp
     con.close()
     storage.init()
     schema = storage.load_schema()
-    assert [a["name"] for a in schema["attributes"]] == ["Firma", "Industrie", "OPID"]
+    assert [a["name"] for a in schema["attributes"]] == ["Firma", "Industrie A", "Industrie B", "OPID"]
     storage.save_attributes(schema["revision"], schema["attributes"][:1])
     storage.init()
     assert [a["name"] for a in storage.load_schema()["attributes"]] == ["Firma"]

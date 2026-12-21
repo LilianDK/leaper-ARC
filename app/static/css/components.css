@@ -111,7 +111,7 @@ tbody tr.panel-row, tbody tr.panel-row:hover { background: var(--surface-2); }
 .share-form select { width: auto; max-width: 100%; }
 
 /* ---------- Umschalter Tabelle / Graph / Dokumente ---------- */
-.tabs { display: flex; gap: var(--space-1); margin-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--line); }
+.tabs { scroll-margin-top: calc(var(--topbar-height) + var(--space-3)); display: flex; gap: var(--space-1); margin-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--line); }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; color: var(--muted); }
 .tabs button:hover { color: var(--primary); }
 .tabs button[aria-pressed="true"] { color: var(--text); font-weight: var(--weight-bold); border-bottom-color: var(--primary); }
@@ -127,10 +127,17 @@ tr.panel-row td { max-width: none; }
 /* ---------- Graph ---------- */
 .graph-option { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--muted); }
 .graph-option .input { width: auto; }
+.graph-attributes { display: inline-flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .graph-box { background: var(--surface); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); }
-#graph { display: block; width: 100%; height: 62vh; min-height: 380px; touch-action: none; cursor: grab; user-select: none; }
+#graph { display: block; width: 100%; height: 74vh; min-height: 420px; touch-action: none; cursor: grab; user-select: none; }
 #graph text { fill: var(--text); font-size: 12px; text-anchor: middle; }
 #graph [data-key] { cursor: pointer; outline: none; }
+#graph .plane { stroke-width: 1.200; fill-opacity: 0.13; stroke-opacity: 0.55; }
+#graph .group-plane { fill: var(--primary); stroke: var(--primary); }
+#graph .partner-plane { fill: var(--link); stroke: var(--link); fill-opacity: 0.08; }
+#graph .link-plane { fill: var(--muted); stroke: var(--muted); }
+#graph .plane-title { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; }
+#graph text.plane-title { text-anchor: start; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 #graph .group rect { fill: var(--primary); }
 #graph .group text { fill: var(--on-primary); font-weight: var(--weight-bold); }
 #graph .link rect { fill: var(--surface-2); stroke: var(--muted); stroke-width: 1.200; }

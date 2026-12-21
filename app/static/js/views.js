@@ -14,7 +14,10 @@ function show(name) {
     $(`view-${n}`).hidden = n !== name;
     $(`tab-${n}`).setAttribute("aria-pressed", String(n === name));
   });
-  if (name === "graph") renderGraph();
+  if (name === "graph") {
+    renderGraph();
+    document.querySelector(".tabs").scrollIntoView({ block: "start" });  // der Graph braucht die ganze Höhe
+  }
 }
 
 function showDocuments(partnerId) { filterDocuments(partnerId); show("documents"); }
