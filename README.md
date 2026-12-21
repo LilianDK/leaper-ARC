@@ -8,7 +8,7 @@ es gibt, legen Admins in der Oberfläche fest. Aussehen und Technik folgen
 
 ```
 Browser ──► leaper-ARC (FastAPI) ──► app-portal  /api/me   Wer ist angemeldet, welche Rolle?
-                  ├── SQLite-Datei im Datenordner          Attribute und Geschäftspartner
+                  ├── SQLite-Datei im Datenordner          Attribute, Partner, Beteiligungen
                   └── Langfuse (optional)                  ein Trace je Änderung
 ```
 
@@ -36,7 +36,19 @@ Typen: Text, Zahl, Datum, Ja/Nein und Auswahl, jeweils auch als Pflichtfeld.
 - **Typ oder Auswahlwerte ändern** geht nur, wenn alle vorhandenen Werte passen. Sonst ändert sich nichts, und die Meldung nennt Beispiele.
 - **Neues Pflichtfeld:** Vorhandene Partner bleiben gültig, bis sie das nächste Mal bearbeitet werden.
 
-Löschen eines Geschäftspartners ist endgültig. Bearbeiten zwei Personen denselben Eintrag, wird die zweite gewarnt, statt die
+## Konzernstruktur
+
+In der Spalte „Konzern“ lassen sich Geschäftspartner als Mutter und Tochter verknüpfen, jeweils mit Anteil in Prozent. Das dürfen alle
+angemeldeten Nutzer.
+
+- Eine Tochter kann mehrere Mütter haben, zusammen höchstens 100 %. Ein leerer Anteil heißt „unbekannt“.
+- Mehrere Ebenen sind möglich. Für Enkel und weitere Ebenen zeigt die Ansicht den durchgerechneten Anteil je Weg (60 % von 50 % = 30 %).
+- Kreise (A hält B, B hält A) sind nicht erlaubt.
+- Der Excel-Export enthält die Verknüpfungen im Blatt „Beteiligungen“.
+
+## Löschen und gleichzeitiges Bearbeiten
+
+Löschen eines Geschäftspartners ist endgültig und löst auch seine Verknüpfungen. Bearbeiten zwei Personen denselben Eintrag, wird die zweite gewarnt, statt die
 Änderung der ersten zu überschreiben.
 
 ## Lokal starten
@@ -63,7 +75,7 @@ Tests: `python -m pytest -q`
 ## Tracing mit Langfuse
 
 Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
-`export-excel`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+`save-share`, `delete-share`, `export-excel`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
 
 Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
 Ohne Keys ist das Tracing aus.

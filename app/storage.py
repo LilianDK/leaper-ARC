@@ -1,4 +1,4 @@
-"""Attribute und Geschäftspartner in einer SQLite-Datei im Datenordner.
+"""Attribute, Geschäftspartner und Beteiligungen in einer SQLite-Datei im Datenordner.
 
 Werte hängen an der ID des Attributs, nicht am Namen: Umbenennen verliert nichts. Entfernte Attribute werden nur
 ausgeblendet, ihre Werte bleiben erhalten und sind nach dem Wiederherstellen wieder da.
@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS attributes (
 CREATE TABLE IF NOT EXISTS partners (
   id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL, updated_by TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS shares (
+  parent INTEGER NOT NULL, child INTEGER NOT NULL, percent REAL, PRIMARY KEY (parent, child));
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 """
 
@@ -166,7 +168,7 @@ def load_table() -> dict:
     with _db() as con:
         schema = _schema(con)
         rows = con.execute("SELECT * FROM partners ORDER BY id").fetchall()
-        return {**schema, "partners": [_partner(r, schema["attributes"]) for r in rows]}
+        return {**schema, "partners": [_partner(r, schema["attributes"]) for r in rows], "shares": _shares(con)}
 
 
 def _merge(attributes: list[dict], data: dict, values: dict) -> dict:
@@ -228,3 +230,41 @@ def delete_partner(partner_id: int, version: int) -> None:
     with _db() as con:
         _check_version(_get(con, partner_id), version)
         con.execute("DELETE FROM partners WHERE id = ?", (partner_id,))
+        con.execute("DELETE FROM shares WHERE parent = ? OR child = ?", (partner_id, partner_id))
+
+
+# ---------- Beteiligungen (Mutter -> Tochter) ----------
+def _shares(con) -> list[dict]:
+    return [dict(r) for r in con.execute("SELECT parent, child, percent FROM shares ORDER BY parent, child")]
+
+
+def _owns(con, parent: int, child: int) -> bool:
+    """Hält parent direkt oder über mehrere Ebenen Anteile an child?"""
+    return con.execute("""
+        WITH RECURSIVE below(id) AS (SELECT child FROM shares WHERE parent = ?
+                                     UNION SELECT s.child FROM shares s JOIN below b ON s.parent = b.id)
+        SELECT 1 FROM below WHERE id = ?""", (parent, child)).fetchone() is not None
+
+
+def save_share(parent: int, child: int, percent: float | None) -> list[dict]:
+    """Beteiligung anlegen oder den Anteil ändern. percent = None: Anteil unbekannt."""
+    if parent == child:
+        raise Invalid("Ein Geschäftspartner kann nicht seine eigene Tochter sein.")
+    with _db() as con:
+        _get(con, parent), _get(con, child)
+        if _owns(con, child, parent):
+            raise Invalid("Das ergäbe einen Kreis: Die Tochter ist bereits direkt oder indirekt Mutter.")
+        others = con.execute("SELECT COALESCE(SUM(percent), 0) FROM shares WHERE child = ? AND parent != ?",
+                             (child, parent)).fetchone()[0]
+        if round(others + (percent or 0), 4) > 100:
+            free = f"{round(100 - others, 4):g}".replace(".", ",")
+            raise Invalid(f"Zusammen wären das mehr als 100 %. Frei sind noch {free} %.")
+        con.execute("INSERT INTO shares VALUES (?, ?, ?) ON CONFLICT (parent, child) DO UPDATE SET percent = excluded.percent",
+                    (parent, child, percent))
+        return _shares(con)
+
+
+def delete_share(parent: int, child: int) -> list[dict]:
+    with _db() as con:
+        con.execute("DELETE FROM shares WHERE parent = ? AND child = ?", (parent, child))
+        return _shares(con)

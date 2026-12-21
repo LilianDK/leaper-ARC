@@ -24,16 +24,38 @@ def _write(cell, value, kind: str) -> None:
         cell.data_type = "s"  # Text, der mit = beginnt, darf keine Formel werden
 
 
-def build_workbook(attributes: list[dict], partners: list[dict]) -> bytes:
+def _head(ws, col: int, title: str) -> None:
+    head = ws.cell(1, col)
+    _write(head, title, "text")
+    head.font = Font(bold=True, color="FFFFFF")
+    head.fill = PatternFill("solid", fgColor="0A2A5C")
+    head.alignment = Alignment(vertical="center")
+
+
+def _label(partner: dict, attributes: list[dict]) -> str:
+    """Bezeichnung eines Partners: das erste Textattribut, wie in der Oberfläche (js/shares.js)."""
+    first = next((a for a in attributes if a["type"] == "text"), None)
+    return (first and partner["values"][first["id"]]) or f"Nr. {partner['id']}"
+
+
+def _shares_sheet(ws, attributes: list[dict], partners: list[dict], shares: list[dict]) -> None:
+    labels = {p["id"]: _label(p, attributes) for p in partners}
+    for col, (title, width) in enumerate([("Mutter", 40), ("Tochter", 40), ("Anteil in %", 14)], 1):
+        _head(ws, col, title)
+        ws.column_dimensions[get_column_letter(col)].width = width
+    for row, s in enumerate(shares, 2):
+        _write(ws.cell(row, 1), labels[s["parent"]], "text")
+        _write(ws.cell(row, 2), labels[s["child"]], "text")
+        _write(ws.cell(row, 3), s["percent"], "number")
+    ws.freeze_panes = "A2"
+
+
+def build_workbook(attributes: list[dict], partners: list[dict], shares: list[dict]) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Geschäftspartner"
     for col, a in enumerate(attributes, 1):
-        head = ws.cell(1, col)
-        _write(head, a["name"], "text")
-        head.font = Font(bold=True, color="FFFFFF")
-        head.fill = PatternFill("solid", fgColor="0A2A5C")
-        head.alignment = Alignment(vertical="center")
+        _head(ws, col, a["name"])
         width = len(a["name"])
         for row, p in enumerate(partners, 2):
             value = p["values"][a["id"]]
@@ -43,6 +65,7 @@ def build_workbook(attributes: list[dict], partners: list[dict]) -> bytes:
     ws.freeze_panes = "B2"
     if attributes:
         ws.auto_filter.ref = ws.dimensions
+    _shares_sheet(wb.create_sheet("Beteiligungen"), attributes, partners, shares)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

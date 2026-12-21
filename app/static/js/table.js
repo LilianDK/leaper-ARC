@@ -3,6 +3,7 @@ import { $, esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
 import { state } from "./state.js";
 import { clearNotice, showError } from "./notice.js";
+import { closePanel, groupCell, isOpen, onPanelEvent, panelRow, togglePanel } from "./shares.js";
 
 let editing = null;   // { id, version, values, error, busy }, id = null bei neuem Eintrag
 let deleting = null;  // ID des Eintrags, für den gerade „Löschen?“ gefragt wird
@@ -29,12 +30,15 @@ function changed(p) {
 function viewRow(p) {
   const cells = state.attributes.map((a) => `<td>${isEmpty(p.values[a.id]) ? '<span class="null">–</span>' : esc(plain(p.values[a.id], a.type))}</td>`).join("");
   const off = editing ? "disabled" : "";
+  const linked = state.shares.filter((s) => s.parent === p.id || s.child === p.id).length;
+  const question = linked ? `Mit ${linked} ${linked === 1 ? "Beteiligung" : "Beteiligungen"} löschen?` : "Löschen?";
   const actions = deleting === p.id
-    ? `Löschen? <button class="primary" type="button" data-act="delete" data-id="${p.id}">Ja</button>
+    ? `${question} <button class="primary" type="button" data-act="delete" data-id="${p.id}">Ja</button>
        <button class="ghost" type="button" data-act="keep">Nein</button>`
     : `<button class="secondary" type="button" data-act="edit" data-id="${p.id}" ${off}>Bearbeiten</button>
        <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>`;
-  return `<tr>${cells}<td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`;
+  return `<tr class="${isOpen(p.id) ? "open" : ""}">${cells}<td class="group">${groupCell(p, off)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`
+    + (isOpen(p.id) ? panelRow(p, state.attributes.length + 3) : "");
 }
 
 function field(a) {
@@ -51,13 +55,13 @@ function field(a) {
 function editRow() {
   const cells = state.attributes.map((a) => `<td>${field(a)}</td>`).join("");
   const off = editing.busy ? "disabled" : "";
-  const row = `<tr class="editing">${cells}<td class="changed"></td><td class="actions">
+  const row = `<tr class="editing">${cells}<td class="group"></td><td class="changed"></td><td class="actions">
     <button class="primary" type="button" data-act="save" ${off}>Speichern</button>
     <button class="ghost" type="button" data-act="cancel" ${off}>Abbrechen</button></td></tr>`;
   if (!editing.error) return row;
   const reload = editing.error.status === 409 || editing.error.status === 404
     ? ' <button class="secondary" type="button" data-act="reload">Verwerfen und neu laden</button>' : "";
-  return `${row}<tr class="row-error" role="alert"><td colspan="${state.attributes.length + 2}">${errorHtml(editing.error.message)}${reload}</td></tr>`;
+  return `${row}<tr class="row-error" role="alert"><td colspan="${state.attributes.length + 3}">${errorHtml(editing.error.message)}${reload}</td></tr>`;
 }
 
 function compare(a, b, attribute) {
@@ -68,7 +72,7 @@ function compare(a, b, attribute) {
 
 function visible() {
   const term = $("search").value.trim().toLowerCase();
-  const rows = state.partners.filter((p) => p.id === editing?.id || !term
+  const rows = state.partners.filter((p) => p.id === editing?.id || isOpen(p.id) || !term
     || state.attributes.some((a) => plain(p.values[a.id], a.type).toLowerCase().includes(term)));
   const by = state.attributes.find((a) => a.id === sort.id);
   return by ? rows.sort((a, b) => compare(a, b, by)) : rows;
@@ -79,7 +83,7 @@ export function renderTable() {
   $("partner-head").innerHTML = `<tr>${state.attributes.map((a) => {
     const dir = sort.id === a.id ? sort.dir : 0;
     return `<th aria-sort="${dir ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${a.id}">${esc(a.name)}${a.required ? " *" : ""}${dir ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
-  }).join("")}<th>Geändert</th><th class="actions"></th></tr>`;
+  }).join("")}<th>Konzern</th><th>Geändert</th><th class="actions"></th></tr>`;
   $("partner-rows").innerHTML = (editing && editing.id === null ? editRow() : "")
     + rows.map((p) => (p.id === editing?.id ? editRow() : viewRow(p))).join("");
   $("partner-count").textContent = rows.length < state.partners.length ? `${rows.length} von ${state.partners.length}` : state.partners.length;
@@ -93,8 +97,9 @@ export function renderTable() {
 }
 
 export async function loadTable() {
-  const { revision, attributes, removed = [], partners } = await api.table();
-  Object.assign(state, { revision, attributes, removed, partners });
+  const { revision, attributes, removed = [], partners, shares } = await api.table();
+  Object.assign(state, { revision, attributes, removed, partners, shares });
+  closePanel();
   editing = deleting = null;
   renderTable();
 }
@@ -102,6 +107,7 @@ export async function loadTable() {
 // ---------- Aktionen ----------
 function edit(partner) {
   deleting = null;
+  closePanel();
   editing = { id: partner?.id ?? null, version: partner?.version, error: null, busy: false,
     values: Object.fromEntries(state.attributes.map((a) => {
       const value = partner?.values[a.id];
@@ -136,6 +142,8 @@ async function remove(id) {
   try {
     await api.deletePartner(id, partner.version);
     state.partners = state.partners.filter((p) => p.id !== id);
+    state.shares = state.shares.filter((s) => s.parent !== id && s.child !== id);
+    if (isOpen(id)) closePanel();
     clearNotice();
     renderTable();
   } catch (err) {
@@ -150,6 +158,7 @@ const actions = {
   ask: (id) => { deleting = id; renderTable(); },
   keep: () => { deleting = null; renderTable(); },
   delete: remove,
+  group: (id) => { deleting = null; togglePanel(id); renderTable(); },
   save,
   cancel: () => { editing = null; renderTable(); },
   reload: () => loadTable().catch(showError),
@@ -168,7 +177,7 @@ export function initTable() {
   const body = $("partner-rows");
   body.addEventListener("click", (e) => {
     const button = e.target.closest("button[data-act]");
-    if (button) actions[button.dataset.act](Number(button.dataset.id));
+    if (button && actions[button.dataset.act]) actions[button.dataset.act](Number(button.dataset.id));
   });
   body.addEventListener("input", (e) => { if (e.target.dataset.attr) editing.values[e.target.dataset.attr] = e.target.value; });
   body.addEventListener("keydown", (e) => {
@@ -176,6 +185,7 @@ export function initTable() {
     if (e.key === "Enter") { e.preventDefault(); save(); }
     if (e.key === "Escape" && !editing.busy) actions.cancel();
   });
+  for (const type of ["click", "change", "submit"]) body.addEventListener(type, (e) => onPanelEvent(e, renderTable));
   $("partner-head").addEventListener("click", (e) => {
     const button = e.target.closest("button[data-sort]");
     if (!button) return;

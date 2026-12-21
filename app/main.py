@@ -2,7 +2,7 @@
 
 Aufbau:
   portal.py       Anmeldung und Rolle aus app-portal
-  storage.py      Attribute und Geschäftspartner speichern (SQLite)
+  storage.py      Attribute, Geschäftspartner und Beteiligungen speichern (SQLite)
   value_types.py  Werte je Attributtyp prüfen
   excel.py        Excel-Datei bauen
   tracing.py      optionales Langfuse-Tracing
@@ -21,7 +21,7 @@ import config
 import storage
 import tracing
 from excel import build_workbook
-from models import AttributesIn, PartnerIn, PartnerUpdate
+from models import AttributesIn, PartnerIn, PartnerUpdate, ShareIn
 from portal import User, admin_user, current_user
 
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
@@ -123,11 +123,25 @@ def delete_partner(partner_id: int, version: int, user: User = Depends(current_u
         storage.delete_partner(partner_id, version)
 
 
+# ---------- Beteiligungen (alle angemeldeten Nutzer) ----------
+@app.put("/api/shares/{parent}/{child}")
+def put_share(parent: int, child: int, body: ShareIn, user: User = Depends(current_user)):
+    with traced("save-share", user, content=body.model_dump(), parent_id=parent, child_id=child):
+        return storage.save_share(parent, child, body.percent)
+
+
+@app.delete("/api/shares/{parent}/{child}")
+def delete_share(parent: int, child: int, user: User = Depends(current_user)):
+    with traced("delete-share", user, parent_id=parent, child_id=child):
+        return storage.delete_share(parent, child)
+
+
+# ---------- Excel ----------
 @app.get("/api/export")
 def export(user: User = Depends(current_user)):
     with traced("export-excel", user) as span:
         table = storage.load_table()
-        content = build_workbook(table["attributes"], table["partners"])
+        content = build_workbook(table["attributes"], table["partners"], table["shares"])
         span.update(output={"partners": len(table["partners"])})
     filename = f"geschaeftspartner_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
     return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

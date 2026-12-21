@@ -91,6 +91,25 @@ th.actions { background: var(--surface-2); }
 td.actions button { padding: var(--space-1) 10px; font-size: var(--text-sm); }
 .row-error td { white-space: normal; font-size: var(--text-sm); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* ---------- Konzernstruktur ---------- */
+button.link { padding: 0; border: 0; background: none; color: var(--link); text-align: left; font-size: inherit; }
+button.link:hover:not(:disabled) { text-decoration: underline; }
+td.group { min-width: 170px; font-size: var(--text-sm); }
+tr.open td { border-bottom-color: transparent; }
+tr.open td:first-child, tr.panel-row td { box-shadow: inset var(--accent-bar) 0 0 var(--primary); }
+tbody tr.panel-row, tbody tr.panel-row:hover { background: var(--surface-2); }
+.group-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-2) var(--space-7); padding: var(--space-2) var(--space-2) 0; white-space: normal; }
+.group-panel h2 { margin: 0 0 var(--space-2); font-weight: var(--weight-bold); }
+.group-panel .share-form, .group-panel .msg { grid-column: 1 / -1; }
+.tree { margin: 0; padding: 0; list-style: none; }
+.tree .tree { margin-left: 10px; padding-left: var(--space-4); border-left: var(--border-width) solid var(--line); }
+.share { display: flex; align-items: center; gap: var(--space-2); min-height: 34px; }
+.share-info { font-size: var(--text-sm); color: var(--muted); }
+.share-percent { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted); }
+.share-percent .input { width: 76px; text-align: right; background: var(--input); }
+.share-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-top: var(--space-3); border-top: var(--border-width) solid var(--line); }
+.share-form select { width: auto; max-width: 100%; }
+
 /* Auf dem Handy würde die feste Spalte die Tabelle verdecken */
 @media (max-width: 760px) {
   th.actions, td.actions, tbody tr.editing td.actions { position: static; }

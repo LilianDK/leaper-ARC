@@ -41,5 +41,9 @@ class PartnerIn(BaseModel):
     values: dict[int, Any]  # Attribut-ID -> Wert
 
 
+class ShareIn(BaseModel):
+    percent: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)  # None = Anteil unbekannt
+
+
 class PartnerUpdate(PartnerIn):
     version: int  # Stand, auf dem die Änderung beruht

@@ -7,5 +7,6 @@ export const state = {
   attributes: [],   // Spalten der Tabelle
   removed: [],      // entfernte Attribute, nur für Admins gefüllt
   partners: [],
+  shares: [],       // Beteiligungen: { parent, child, percent }, percent = null bei unbekanntem Anteil
   portalUrl: "/",
 };
