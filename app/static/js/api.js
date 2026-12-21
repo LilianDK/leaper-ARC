@@ -1,0 +1,42 @@
+// Alle Aufrufe an das Backend an einer Stelle
+
+export class ApiError extends Error {
+  constructor(message, status) { super(message); this.status = status; }
+}
+
+async function send(path, options) {
+  let r;
+  try { r = await fetch(path, options); } catch { throw new ApiError("Backend nicht erreichbar.", 0); }
+  if (r.ok) return r;
+  const body = await r.json().catch(() => ({}));
+  throw new ApiError(detailText(body.detail) || `Fehler ${r.status}`, r.status);
+}
+
+async function request(path, options = {}) {
+  const r = await send(path, options);
+  return r.status === 204 ? null : r.json();
+}
+
+// FastAPI liefert Fehler als Text oder als Liste von Prüffehlern
+function detailText(detail) {
+  if (Array.isArray(detail)) return detail.map((d) => d.msg.replace(/^Value error, /, "")).join("; ");
+  return detail;
+}
+
+const json = (method, data) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+
+export const api = {
+  info: () => request("api/info"),
+  me: () => request("api/me"),
+  table: () => request("api/table"),
+  saveAttributes: (revision, attributes) => request("api/attributes", json("PUT", { revision, attributes })),
+  createPartner: (values) => request("api/partners", json("POST", { values })),
+  updatePartner: (id, version, values) => request(`api/partners/${id}`, json("PUT", { version, values })),
+  deletePartner: (id, version) => request(`api/partners/${id}?version=${version}`, { method: "DELETE" }),
+
+  async exportExcel() {
+    const r = await send("api/export");
+    const name = (r.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1] || "geschaeftspartner.xlsx";
+    return { blob: await r.blob(), name };
+  },
+};

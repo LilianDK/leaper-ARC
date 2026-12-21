@@ -1,0 +1,88 @@
+# Testet die App, baut das Image und lädt es auf Docker Hub hoch.
+# Einmalig in GitHub unter Settings > Secrets and variables > Actions anlegen:
+#   DOCKERHUB_USERNAME  Docker-Hub-Benutzername
+#   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write")
+# Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.1.0 (Tag "1.1.0").
+# Danach schreibt er Image-Namen und Tag in charts/leaper-arc/values-prod.yaml -> Argo CD synct (GitOps).
+name: Docker Hub
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["charts/**", "argocd/**", "**.md"]
+  pull_request:
+    branches: [main]
+    paths-ignore: ["charts/**", "argocd/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write    # um den Image-Tag in values-prod.yaml zurückzuschreiben
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Bei Docker Hub anmelden
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tags bestimmen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME || 'leaper' }}/leaper-arc
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-,format=short
+
+      - name: Bauen und hochladen
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}   # bei Pull Requests nur bauen
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  # GitOps: neuen Tag in values-prod.yaml schreiben -> Argo CD synct automatisch
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image-Tag in values.yaml und values-prod.yaml aktualisieren
+        env:
+          CHART: charts/leaper-arc
+          REPO: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/leaper-arc
+        run: |
+          export TAG="sha-${GITHUB_SHA::7}"
+          for f in "$CHART/values.yaml" "$CHART/values-prod.yaml"; do
+            yq -i '.image.tag = strenv(TAG) | .image.repository = strenv(REPO)' "$f"
+          done
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$CHART"
+          git diff --cached --quiet || git commit -m "deploy: leaper-arc ${TAG}"
+          git pull --rebase
+          git push

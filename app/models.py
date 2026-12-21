@@ -1,0 +1,45 @@
+"""Datenmodelle der API (werden von FastAPI automatisch geprüft)."""
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+AttributeType = Literal["text", "number", "date", "boolean", "select"]
+
+
+class AttributeIn(BaseModel):
+    id: int | None = None  # None = neues Attribut
+    name: str = Field(min_length=1, max_length=100)
+    type: AttributeType = "text"
+    required: bool = False
+    options: list[str] = []  # nur bei Typ "select"
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def strip_name(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("options")
+    @classmethod
+    def clean_options(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(o.strip() for o in v if o.strip()))
+
+    @model_validator(mode="after")
+    def check_options(self):
+        if self.type != "select":
+            self.options = []
+        elif not self.options:
+            raise ValueError(f"„{self.name}“: Für eine Auswahl mindestens einen Wert angeben.")
+        return self
+
+
+class AttributesIn(BaseModel):
+    revision: int  # Stand, auf dem die Änderung beruht
+    attributes: list[AttributeIn] = Field(max_length=100)
+
+
+class PartnerIn(BaseModel):
+    values: dict[int, Any]  # Attribut-ID -> Wert
+
+
+class PartnerUpdate(PartnerIn):
+    version: int  # Stand, auf dem die Änderung beruht

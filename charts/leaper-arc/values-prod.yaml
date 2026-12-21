@@ -1,0 +1,11 @@
+# Werte für den Cluster.
+# In Argo CD: Path = charts/leaper-arc, Helm Values Files = values-prod.yaml
+# Änderung committen + pushen -> Argo CD synct.
+# image.repository und image.tag werden vom CI-Workflow (docker-hub.yml) automatisch gesetzt.
+
+image:
+  repository: docker.io/schiggyldk/leaper-arc
+  tag: latest
+portal:
+  url: http://app-portal.app-portal.svc.cluster.local
+  publicUrl: /

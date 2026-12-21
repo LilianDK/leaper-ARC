@@ -1,0 +1,111 @@
+# leaper-ARC
+
+Geschäftspartner pflegen, mit Anmeldung über [app-portal](https://github.com/LilianDK/app-portal).
+
+Alle angemeldeten Nutzer sehen eine Tabelle mit Geschäftspartnern und pflegen sie direkt darin. Welche Attribute (Spalten)
+es gibt, legen Admins in der Oberfläche fest. Aussehen und Technik folgen
+[quackflow-F14](https://github.com/LilianDK/quackflow-F14).
+
+```
+Browser ──► leaper-ARC (FastAPI) ──► app-portal  /api/me   Wer ist angemeldet, welche Rolle?
+                  ├── SQLite-Datei im Datenordner          Attribute und Geschäftspartner
+                  └── Langfuse (optional)                  ein Trace je Änderung
+```
+
+## Rollen
+
+| Rolle in app-portal | Tabelle sehen, Partner anlegen, ändern, löschen, Excel | Attribute verwalten |
+|---|---|---|
+| `admin` | ja | ja |
+| `user` (z. B. der Nutzer „test“) | ja | nein |
+
+Eigene Nutzer oder Passwörter hat leaper-ARC nicht. Es reicht das Sitzungs-Cookie `portal_session` an `/api/me` des Portals weiter
+und übernimmt Name und Rolle. Ist das Portal nicht erreichbar, kommt niemand hinein.
+
+**Voraussetzung:** Portal und leaper-ARC müssen unter **demselben Hostnamen** erreichbar sein, z. B. `https://apps.example.com/` und
+`https://apps.example.com/leaper/`. Das Portal setzt sein Cookie nur für den eigenen Host. Liegt leaper-ARC auf einer eigenen
+Subdomain, schickt der Browser das Cookie nicht mit, und das Portal müsste es für die gemeinsame Domain setzen.
+Läuft die App unter einem Unterpfad, muss der Proxy ihn wie bei quackflow entfernen.
+
+## Attribute
+
+Typen: Text, Zahl, Datum, Ja/Nein und Auswahl, jeweils auch als Pflichtfeld.
+
+- **Umbenennen und Sortieren** ändert keine Werte.
+- **Entfernen** blendet das Attribut aus. Die Werte bleiben gespeichert, „Wiederherstellen“ holt beides zurück.
+- **Typ oder Auswahlwerte ändern** geht nur, wenn alle vorhandenen Werte passen. Sonst ändert sich nichts, und die Meldung nennt Beispiele.
+- **Neues Pflichtfeld:** Vorhandene Partner bleiben gültig, bis sie das nächste Mal bearbeitet werden.
+
+Löschen eines Geschäftspartners ist endgültig. Bearbeiten zwei Personen denselben Eintrag, wird die zweite gewarnt, statt die
+Änderung der ersten zu überschreiben.
+
+## Lokal starten
+
+Zuerst app-portal starten (Port 8097), dann:
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+Unter http://localhost:8097 anmelden und danach http://localhost:8766 öffnen. Läuft das Portal direkt auf dem Rechner statt als
+Container, muss es für Docker erreichbar sein: `PORTAL_HOST=0.0.0.0`.
+
+Ohne Docker:
+
+```bash
+pip install -r requirements-dev.txt
+cd app && DATA_DIR=../data PORTAL_PUBLIC_URL=http://localhost:8097 uvicorn main:app --port 8766 --reload
+```
+
+Tests: `python -m pytest -q`
+
+## Tracing mit Langfuse
+
+Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
+`export-excel`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+
+Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
+Ohne Keys ist das Tracing aus.
+
+Die Werte der Geschäftspartner werden **nicht** übertragen, weil es Kontaktdaten sein können. Mit `LANGFUSE_LOG_CONTENT=true` gehen
+sie mit. Das ist anders als bei quackflow-F14, dort ist die Übertragung voreingestellt.
+
+## Kubernetes mit Helm und Argo CD
+
+Aufgebaut wie quackflow-F14: Push auf `main` → Tests → Image auf Docker Hub → Tag in
+[`values-prod.yaml`](charts/leaper-arc/values-prod.yaml) → Argo CD synct.
+
+1. In GitHub unter *Settings > Secrets and variables > Actions* `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN` anlegen (Recht „Read & Write“).
+2. Anwendung in Argo CD anlegen, Werte siehe [`argocd/application.yaml`](argocd/application.yaml).
+3. HTTPRoute der Plattform auf den Service `leaper-arc` (Namespace `leaper-arc`, Port 80) zeigen lassen.
+4. In app-portal eine Kachel unter `apps:` in `charts/app-portal/values-prod.yaml` ergänzen:
+
+```yaml
+  - name: leaper
+    area: ARC
+    uses: ["03"]
+    description: Geschäftspartner pflegen
+    url: https://apps.example.com/leaper/
+    category: Wissen
+    color: "#12a594"
+    tags: [ARC, geschäftspartner]
+```
+
+`portal.url` muss auf den Service von app-portal zeigen. Langfuse-Keys kommen in ein Secret, nie ins Repository:
+
+```powershell
+kubectl -n leaper-arc create secret generic leaper-arc-secrets --from-literal=LANGFUSE_PUBLIC_KEY=... --from-literal=LANGFUSE_SECRET_KEY=...
+```
+
+Die Daten liegen auf einem PVC, deshalb läuft genau ein Pod. Das PVC bleibt erhalten, wenn die App gelöscht wird. Eine Sicherung
+des PVC richtet der Chart nicht ein.
+
+## Aussehen anpassen
+
+Schrift, Abstände, Ecken und Farben stehen in [`app/static/css/theme.css`](app/static/css/theme.css), das Hintergrundmuster in
+`app/static/img/pattern-light.svg` und `pattern-dark.svg`.
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: leaper-arc
+description: Geschäftspartner pflegen, mit Anmeldung über app-portal
+type: application
+version: 0.1.0
+appVersion: "latest"

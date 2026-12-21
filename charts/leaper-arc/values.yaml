@@ -1,0 +1,36 @@
+# Standardwerte. Im Cluster werden sie durch values-prod.yaml überschrieben.
+
+image:
+  # Der CI-Workflow setzt Namen und Tag in values.yaml und values-prod.yaml.
+  repository: docker.io/schiggyldk/leaper-arc
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+# Anmeldung und Rollen kommen aus app-portal
+portal:
+  url: http://app-portal.app-portal.svc.cluster.local # Service des Portals im Cluster
+  publicUrl: / # Adresse des Portals im Browser; "/" = gleiche Domain, Portal an der Wurzel
+# Langfuse-Tracing (optional). Die Keys kommen aus dem Secret unten.
+langfuse:
+  baseUrl: ""
+  environment: default
+  logContent: "false" # "true": auch die Werte der Geschäftspartner übertragen
+# Optionales Secret mit LANGFUSE_PUBLIC_KEY und LANGFUSE_SECRET_KEY.
+# Wird von Hand angelegt (README), weil das Repo öffentlich ist. Fehlt es, läuft die App ohne Tracing.
+existingSecret: leaper-arc-secrets
+# Attribute und Geschäftspartner werden dauerhaft gespeichert.
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: "" # leer = Standard-StorageClass des Clusters
+  accessMode: ReadWriteOnce
+# Externer Zugriff läuft über HTTPRoute/ListenerSet der Plattform (Gateway API),
+# die auf den Service der App zeigt.
+service:
+  port: 80
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {memory: 512Mi}
+nodeSelector: {}
+tolerations: []
+affinity: {}

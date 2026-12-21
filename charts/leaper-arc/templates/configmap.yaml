@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "leaper.fullname" . }}-config
+  labels:
+    {{- include "leaper.labels" (list . "app") | nindent 4 }}
+data:
+  DATA_DIR: /data
+  APP_BUILD: {{ .Values.image.tag | quote }}
+  PORTAL_URL: {{ required "portal.url ist Pflicht (Service von app-portal)" .Values.portal.url | quote }}
+  PORTAL_PUBLIC_URL: {{ .Values.portal.publicUrl | quote }}
+  {{- with .Values.langfuse.baseUrl }}
+  LANGFUSE_BASE_URL: {{ . | quote }}
+  {{- end }}
+  LANGFUSE_ENVIRONMENT: {{ .Values.langfuse.environment | quote }}
+  LANGFUSE_LOG_CONTENT: {{ .Values.langfuse.logContent | quote }}

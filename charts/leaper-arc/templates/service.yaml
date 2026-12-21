@@ -1,0 +1,14 @@
+# Weboberfläche: auf diesen Service zeigt die HTTPRoute der Plattform
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "leaper.fullname" . }}
+  labels:
+    {{- include "leaper.labels" (list . "app") | nindent 4 }}
+spec:
+  selector:
+    {{- include "leaper.selectorLabels" (list . "app") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http

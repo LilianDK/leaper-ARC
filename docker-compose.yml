@@ -1,0 +1,22 @@
+name: leaper-arc
+
+services:
+  app:
+    build: ./app
+    image: ${DOCKERHUB_USER:-leaper}/leaper-arc:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8766}:8000"
+    environment:
+      DATA_DIR: /data
+      PORTAL_URL: ${PORTAL_URL:-http://host.docker.internal:8097}
+      PORTAL_PUBLIC_URL: ${PORTAL_PUBLIC_URL:-http://localhost:8097}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-http://host.docker.internal:3000}
+      LANGFUSE_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-default}
+      LANGFUSE_LOG_CONTENT: ${LANGFUSE_LOG_CONTENT:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/data

@@ -1,0 +1,143 @@
+"""leaper-ARC · API und Oberfläche für die Pflege von Geschäftspartnern.
+
+Aufbau:
+  portal.py       Anmeldung und Rolle aus app-portal
+  storage.py      Attribute und Geschäftspartner speichern (SQLite)
+  value_types.py  Werte je Attributtyp prüfen
+  excel.py        Excel-Datei bauen
+  tracing.py      optionales Langfuse-Tracing
+  static/         Oberfläche (Aussehen: static/css/theme.css)
+"""
+import os
+from contextlib import asynccontextmanager, contextmanager
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+import config
+import storage
+import tracing
+from excel import build_workbook
+from models import AttributesIn, PartnerIn, PartnerUpdate
+from portal import User, admin_user, current_user
+
+# Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
+VERSION = (Path(__file__).parent / "VERSION").read_text(encoding="utf-8").strip()
+BUILD = os.getenv("APP_BUILD", "").strip()
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    storage.init()
+    yield
+    tracing.flush()
+
+
+app = FastAPI(title="leaper-ARC", version=VERSION, lifespan=lifespan)
+
+
+# ---------- Fehler ----------
+@app.exception_handler(storage.Conflict)
+@app.exception_handler(storage.Invalid)
+@app.exception_handler(storage.NotFound)
+async def storage_error(_request, exc):
+    status = {storage.Conflict: 409, storage.Invalid: 400, storage.NotFound: 404}[type(exc)]
+    return JSONResponse({"detail": str(exc)}, status)
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    """Schreibzugriffe von fremden Seiten abweisen; Oberflächen-Dateien nach einem Update immer neu prüfen."""
+    if request.method not in ("GET", "HEAD") and request.headers.get("sec-fetch-site") == "cross-site":
+        return JSONResponse({"detail": "Verboten"}, 403)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/") else "no-cache"
+    return response
+
+
+@contextmanager
+def traced(name: str, user: User, **metadata):
+    """Ein Trace je Aktion: wer, was, wie lange, Fehler. Werte nur mit LANGFUSE_LOG_CONTENT=true."""
+    content = metadata.pop("content", None)
+    with (tracing.as_user(user.name),
+          tracing.observe(name, input=tracing.content(content) if content is not None else None,
+                          metadata={"role": user.role, **metadata}) as span):
+        yield span
+
+
+# ---------- Status ----------
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
+
+
+@app.get("/api/info")
+def info():
+    """Ohne Anmeldung erreichbar: nur, was die Seite für Kopfzeile und Portal-Link braucht."""
+    return {"version": VERSION, "build": BUILD, "portal_url": config.PORTAL_PUBLIC_URL, "tracing": tracing.enabled()}
+
+
+@app.get("/api/me")
+def me(user: User = Depends(current_user)):
+    return {"name": user.name, "admin": user.is_admin}
+
+
+# ---------- Attribute (nur Admin) ----------
+@app.put("/api/attributes")
+def put_attributes(body: AttributesIn, user: User = Depends(admin_user)):
+    wanted = [a.model_dump() for a in body.attributes]
+    # Attributnamen sind Struktur, keine Partnerdaten, und stehen deshalb immer im Trace
+    with traced("update-attributes", user, attributes=[f"{a['name']} ({a['type']})" for a in wanted]):
+        return storage.save_attributes(body.revision, wanted)
+
+
+# ---------- Geschäftspartner (alle angemeldeten Nutzer) ----------
+@app.get("/api/table")
+def get_table(user: User = Depends(current_user)):
+    table = storage.load_table()
+    if not user.is_admin:
+        table.pop("removed")
+    return table
+
+
+@app.post("/api/partners", status_code=201)
+def post_partner(body: PartnerIn, user: User = Depends(current_user)):
+    with traced("create-partner", user, content=body.values) as span:
+        partner = storage.create_partner(body.values, user.name)
+        span.update(output={"id": partner["id"]})
+        return partner
+
+
+@app.put("/api/partners/{partner_id}")
+def put_partner(partner_id: int, body: PartnerUpdate, user: User = Depends(current_user)):
+    with traced("update-partner", user, content=body.values, partner_id=partner_id):
+        return storage.update_partner(partner_id, body.version, body.values, user.name)
+
+
+@app.delete("/api/partners/{partner_id}", status_code=204)
+def delete_partner(partner_id: int, version: int, user: User = Depends(current_user)):
+    with traced("delete-partner", user, partner_id=partner_id):
+        storage.delete_partner(partner_id, version)
+
+
+@app.get("/api/export")
+def export(user: User = Depends(current_user)):
+    with traced("export-excel", user) as span:
+        table = storage.load_table()
+        content = build_workbook(table["attributes"], table["partners"])
+        span.update(output={"partners": len(table["partners"])})
+    filename = f"geschaeftspartner_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
+    return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "DELETE"], include_in_schema=False)
+def unknown_api(path: str):
+    raise HTTPException(404, "Unbekannter Endpunkt")
+
+
+# ---------- Oberfläche ----------
+app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")

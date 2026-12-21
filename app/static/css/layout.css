@@ -1,0 +1,50 @@
+/* Seitenaufbau: Kopfzeile, Spalte, Boxen, Handy-Ansicht.
+   Werte kommen aus theme.css. */
+
+/* ---------- Kopfzeile ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  height: var(--topbar-height);
+  padding: 0 var(--page-padding-x);
+  background: var(--topbar);
+  color: var(--topbar-text);
+}
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand-name { font-size: var(--text-brand); font-weight: var(--weight-brand); letter-spacing: 0.01em; }
+.version { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--topbar-muted); }
+.topbar button.ghost { color: var(--topbar-text); border-color: rgba(255, 255, 255, 0.25); }
+.topbar button.ghost:hover { background: rgba(255, 255, 255, 0.08); }
+
+.topbar-side { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-sm); color: var(--topbar-muted); }
+#user-role:not(:empty) { padding: 0 6px; border: var(--border-width) solid var(--topbar-muted); border-radius: 3px; font-family: var(--font-mono); font-size: var(--text-xs); }
+.topbar-side a { color: var(--topbar-text); }
+
+/* ---------- Eine Spalte über die volle Breite ---------- */
+.layout {
+  display: flex; flex-direction: column; gap: var(--panel-gap);
+  padding: var(--page-padding-y) var(--page-padding-x) var(--space-7);
+}
+
+/* Überschrift und Beschreibung direkt auf dem Hintergrund */
+.page-head { padding-top: var(--space-1); }
+.page-head h1 { margin-bottom: 10px; }
+.lead { margin: 0; max-width: 110ch; font-size: var(--text-lead); line-height: 1.6; color: var(--muted); }
+
+/* ---------- Box: grenzt Inhalte vom Hintergrundmuster ab ---------- */
+.panel {
+  background: var(--panel);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--panel-padding-y) var(--panel-padding-x);
+  box-shadow: var(--panel-shadow);
+  backdrop-filter: blur(var(--panel-blur));
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+}
+.panel.compact { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+
+/* ---------- Kleinere Bildschirme ---------- */
+@media (max-width: 640px) {
+  :root { --page-padding-x: var(--space-4); --page-padding-y: var(--space-5); --panel-padding-x: var(--space-4); }
+  .version, #user-role { display: none; }
+}

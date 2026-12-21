@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>leaper-ARC</title>
+  <script>
+    // Unterpfad-Betrieb (z. B. hinter einem Proxy unter /leaper): Alle Pfade in der App sind relativ.
+    // Ohne abschließenden Schrägstrich würden sie gegen den Elternpfad aufgelöst (/css/… statt /leaper/css/…).
+    if (!/\/$|\.html$/.test(location.pathname)) {
+      location.replace(location.pathname + "/" + location.search + location.hash);
+    }
+  </script>
+  <script>
+    // Theme vor dem ersten Rendern setzen (verhindert Aufblitzen)
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <!-- Aussehen anpassen: css/theme.css (Schrift, Abstände, Ecken, Farben) -->
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-name">leaper-ARC</span>
+    <span id="version" class="version"></span>
+  </div>
+  <div class="topbar-side">
+    <span id="user-name"></span>
+    <span id="user-role"></span>
+    <a id="portal-link" href="/">Portal</a>
+    <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
+  </div>
+</header>
+
+<main class="layout">
+  <div class="page-head">
+    <h1>Geschäftspartner</h1>
+    <p class="lead">Hier pflegen Sie die Geschäftspartner. Welche Angaben es zu einem Partner gibt, legt ein Admin fest.</p>
+  </div>
+
+  <div id="notice" class="notice" role="status">Wird geladen …</div>
+
+  <!-- Nur für Admins sichtbar. Die Rechte prüft das Backend. -->
+  <div id="admin" class="acc panel" hidden>
+    <section class="acc-item" data-acc="attributes">
+      <button class="acc-head" type="button" aria-expanded="false" aria-controls="attr-box">
+        <span class="acc-caret">▸</span> Attribute verwalten <span id="attr-count" class="badge">0</span>
+      </button>
+      <div id="attr-box" class="acc-body" hidden>
+        <p class="hint">Attribute sind die Spalten der Tabelle und gelten für alle Nutzer. Beim Umbenennen bleiben die Werte erhalten. Entfernte Attribute verschwinden aus Tabelle und Excel, ihre Werte bleiben gespeichert und lassen sich wiederherstellen.</p>
+        <div id="attr-list"></div>
+        <button id="attr-add" class="secondary" type="button">+ Attribut hinzufügen</button>
+        <div id="attr-removed" class="removed" hidden></div>
+        <div id="attr-msg" class="msg" role="alert"></div>
+        <div class="panel-foot">
+          <button id="attr-cancel" class="ghost" type="button">Abbrechen</button>
+          <button id="attr-save" class="primary" type="button">Speichern</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="partners" class="panel" hidden>
+    <div class="results-head">
+      <div class="count"><strong id="partner-count">0</strong> Geschäftspartner</div>
+      <span class="spacer"></span>
+      <input id="search" class="input search" type="search" placeholder="Suchen" aria-label="Geschäftspartner suchen">
+      <button id="export" class="secondary" type="button">Excel exportieren</button>
+      <button id="partner-add" class="primary" type="button">+ Geschäftspartner</button>
+    </div>
+    <div id="table-wrap" class="table-wrap">
+      <table>
+        <thead id="partner-head"></thead>
+        <tbody id="partner-rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="hint" hidden></p>
+  </div>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
