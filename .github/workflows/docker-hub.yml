@@ -1,6 +1,6 @@
 # Testet die App, baut das Image und lädt es auf Docker Hub hoch.
 # Einmalig in GitHub unter Settings > Secrets and variables > Actions anlegen:
-#   DOCKERHUB_USERNAME  Docker-Hub-Benutzername
+#   DOCKERHUB_USERNAME  Docker-Hub-Benutzername (optional, Standard siehe env unten)
 #   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write")
 # Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.1.0 (Tag "1.1.0").
 # Danach schreibt er Image-Namen und Tag in charts/leaper-arc/values-prod.yaml -> Argo CD synct (GitOps).
@@ -18,6 +18,10 @@ on:
 
 permissions:
   contents: write    # um den Image-Tag in values-prod.yaml zurückzuschreiben
+
+env:
+  # Der Benutzername ist nicht geheim (er steht auch im Image-Namen). Ein gleichnamiges Secret hat Vorrang.
+  DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME || 'schiggyldk' }}
 
 jobs:
   test:
@@ -42,14 +46,14 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          username: ${{ env.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Tags bestimmen
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ secrets.DOCKERHUB_USERNAME || 'leaper' }}/leaper-arc
+          images: ${{ env.DOCKERHUB_USERNAME }}/leaper-arc
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
@@ -74,7 +78,7 @@ jobs:
       - name: Image-Tag in values.yaml und values-prod.yaml aktualisieren
         env:
           CHART: charts/leaper-arc
-          REPO: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/leaper-arc
+          REPO: docker.io/${{ env.DOCKERHUB_USERNAME }}/leaper-arc
         run: |
           export TAG="sha-${GITHUB_SHA::7}"
           for f in "$CHART/values.yaml" "$CHART/values-prod.yaml"; do
