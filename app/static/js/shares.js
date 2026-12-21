@@ -10,17 +10,18 @@ let busy = false;
 
 export const isOpen = (id) => openId === id;
 export function closePanel() { openId = null; error = ""; }
+export function openPanel(id) { openId = id; error = ""; }
 export function togglePanel(id) { openId = openId === id ? null : id; error = ""; }
 
 // ---------- Helfer ----------
 const find = (id) => state.partners.find((p) => p.id === id);
-const mothers = (id) => state.shares.filter((s) => s.child === id);
-const daughters = (id) => state.shares.filter((s) => s.parent === id);
+export const mothers = (id) => state.shares.filter((s) => s.child === id);
+export const daughters = (id) => state.shares.filter((s) => s.parent === id);
 const number = (n) => n.toLocaleString("de-DE", { useGrouping: false, maximumFractionDigits: 2 });
-const percentText = (p) => (p === null ? "Anteil unbekannt" : `${number(p)} %`);
+export const percentText = (p) => (p === null ? "Anteil unbekannt" : `${number(p)} %`);
 
 /** Bezeichnung eines Partners: das erste Textattribut. */
-function label(id) {
+export function label(id) {
   const first = state.attributes.find((a) => a.type === "text");
   return (first && find(id)?.values[first.id]) || `Nr. ${id}`;
 }

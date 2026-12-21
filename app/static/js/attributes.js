@@ -4,10 +4,13 @@ import { api } from "./api.js";
 import { state, TYPES } from "./state.js";
 import { onOpen, setOpen } from "./accordion.js";
 import { isEditing, loadTable } from "./table.js";
+import { refreshView } from "./views.js";
 
 let draft = [];    // Bearbeitungsstand, wird erst beim Speichern übernommen
 let removed = [];  // entfernte Attribute im Bearbeitungsstand
 let revision = 0;
+
+const hasOptions = (type) => type === "select" || type === "multi";
 
 function attrRow(a, i) {
   const n = i + 1;
@@ -18,7 +21,7 @@ function attrRow(a, i) {
       <input class="input" data-i="${i}" data-k="name" value="${esc(a.name)}" maxlength="100" placeholder="z. B. Kundennummer" aria-label="Name von Attribut ${n}">
       <select class="input" data-i="${i}" data-k="type" aria-label="Typ von Attribut ${n}">${options}</select>
       <label class="attr-required"><input type="checkbox" data-i="${i}" data-k="required" ${a.required ? "checked" : ""}> Pflichtfeld</label>
-      ${a.type === "select"
+      ${hasOptions(a.type)
         ? `<input class="input attr-options" data-i="${i}" data-k="optionsText" value="${esc(a.optionsText)}" placeholder="Werte mit Semikolon trennen" aria-label="Auswahlwerte von Attribut ${n}">`
         : '<span class="attr-options"></span>'}
       <span class="attr-actions">
@@ -83,9 +86,10 @@ async function save() {
   $("attr-save").disabled = true;
   try {
     await api.saveAttributes(revision, draft.map(({ id, name, type, required, optionsText }) =>
-      ({ id, name, type, required, options: type === "select" ? optionsText.split(";") : [] })));
+      ({ id, name, type, required, options: hasOptions(type) ? optionsText.split(";") : [] })));
     await loadTable();
     renderAttributeCount();
+    refreshView();
     setOpen("attributes", false);
   } catch (err) {
     $("attr-msg").innerHTML = errorHtml(err.message);

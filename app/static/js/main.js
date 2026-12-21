@@ -6,6 +6,7 @@ import { initTheme } from "./theme.js";
 import { initAccordion } from "./accordion.js";
 import { initTable, loadTable } from "./table.js";
 import { initAttributes, renderAttributeCount } from "./attributes.js";
+import { initViews } from "./views.js";
 import { clearNotice, showError } from "./notice.js";
 
 initTheme();
@@ -22,6 +23,7 @@ try {
   $("user-name").textContent = me.name;
   $("user-role").textContent = me.admin ? "Admin" : "";
   await loadTable();
+  initViews();
   $("partners").hidden = false;
   if (me.admin) {
     renderAttributeCount();

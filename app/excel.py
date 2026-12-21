@@ -6,7 +6,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from value_types import as_date
+from value_types import as_date, display
 
 
 def _write(cell, value, kind: str) -> None:
@@ -17,6 +17,10 @@ def _write(cell, value, kind: str) -> None:
         cell.number_format = "DD.MM.YYYY"
     elif kind == "boolean":
         cell.value = "Ja" if value else "Nein"
+    elif kind in ("multi", "links"):
+        _write(cell, display(value), "text")
+        if kind == "links" and len(value) == 1 and value[0]["url"]:
+            cell.hyperlink = value[0]["url"]
     elif kind == "number":
         cell.value = value
     else:

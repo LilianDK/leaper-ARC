@@ -9,6 +9,7 @@ services:
       - "${APP_PORT:-8766}:8000"
     environment:
       DATA_DIR: /data
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
       PORTAL_URL: ${PORTAL_URL:-http://host.docker.internal:8097}
       PORTAL_PUBLIC_URL: ${PORTAL_PUBLIC_URL:-http://localhost:8097}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}

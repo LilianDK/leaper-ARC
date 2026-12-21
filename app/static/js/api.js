@@ -36,6 +36,10 @@ export const api = {
   saveShare: (parent, child, percent) => request(`api/shares/${parent}/${child}`, json("PUT", { percent })),
   deleteShare: (parent, child) => request(`api/shares/${parent}/${child}`, { method: "DELETE" }),
 
+  uploadDocument: (form) => request("api/documents", { method: "POST", body: form }),
+  updateDocument: (id, kind, valid_until) => request(`api/documents/${id}`, json("PUT", { kind, valid_until })),
+  deleteDocument: (id) => request(`api/documents/${id}`, { method: "DELETE" }),
+
   async exportExcel() {
     const r = await send("api/export");
     const name = (r.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1] || "geschaeftspartner.xlsx";
