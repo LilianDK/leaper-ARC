@@ -30,15 +30,20 @@ Läuft die App unter einem Unterpfad, muss der Proxy ihn wie bei quackflow entfe
 
 ## Attribute
 
-Typen: Text, Zahl, Datum, Ja/Nein, Auswahl, Mehrfachauswahl und Links, jeweils auch als Pflichtfeld.
+Typen: Text, Zahl, Datum, Ja/Nein, Auswahl, Mehrfachauswahl, Links und Personen, jeweils auch als Pflichtfeld.
 
 „Links“ nimmt je Partner beliebig viele Einträge aus Bezeichnung und Adresse auf, so wie das vorhandene Attribut **OPID**.
 Fehlt die Bezeichnung, wird das Ende des Links verwendet.
 
+„Personen“ nimmt je Partner beliebig viele Namen mit E-Mail-Adresse auf. Angelegt sind damit **Ansprechpartner** und **Interne
+Kontakte**, beide lassen sich umbenennen. Zugeklappt zeigt die Tabelle den ersten Namen und die
+Anzahl der weiteren, aufgeklappt alle mit Adresse. Beim Update auf 1.5.0 werden die Textfelder „Ansprechpartner“ und „E-Mail“ dazu
+zusammengeführt, die alten Werte bleiben als entfernte Attribute „… (Text)“ erhalten.
+
 Zusätzlich hat jeder Geschäftspartner eine feste **ID** wie `leaper-001`. Die App vergibt sie beim Anlegen fortlaufend. Sie lässt sich
 nicht ändern und wird auch nach dem Löschen nicht erneut vergeben. Einträge aus älteren Versionen haben ihre ID nach dem Update sofort.
 
-In der Tabelle ist jeder Eintrag einzeilig, längere Werte sind abgeschnitten und mehrere Links stehen als Anzahl da. Der Pfeil vor der
+In der Tabelle ist jeder Eintrag einzeilig, längere Werte sind abgeschnitten und mehrere OPIDs stehen als Anzahl da. Der Pfeil vor der
 ID klappt den Eintrag auf. Beim Bearbeiten macht Umschalt+Enter eine neue Zeile, Enter speichert. Weitere Zeilen lädt die Tabelle beim
 Scrollen nach, Suche und Sortierung gelten immer für alle Einträge.
 
@@ -46,6 +51,10 @@ Scrollen nach, Suche und Sortierung gelten immer für alle Einträge.
 - **Entfernen** blendet das Attribut aus. Die Werte bleiben gespeichert, „Wiederherstellen“ holt beides zurück.
 - **Typ oder Auswahlwerte ändern** geht nur, wenn alle vorhandenen Werte passen. Sonst ändert sich nichts, und die Meldung nennt Beispiele.
 - **Neues Pflichtfeld:** Vorhandene Partner bleiben gültig, bis sie das nächste Mal bearbeitet werden.
+
+- **Ausfüllbar „nur bei … = Ja“:** Das Attribut lässt sich nur ausfüllen, wenn das gewählte Ja/Nein-Attribut auf „Ja“ steht, zum Beispiel
+  KRITIS-Sektoren nur bei einer bestimmten Domäne. Wird „Ja“ zurückgenommen, warnt die App, bevor sie die Werte entfernt. Werte aus der
+  Zeit vor der Regel bleiben stehen und sind in der Tabelle mit ⚠ markiert.
 
 ## Konzernstruktur
 
@@ -84,6 +93,20 @@ fängt keine Klicks ab und bleibt weg, wenn im Betriebssystem „weniger Bewegun
 
 Das Info-Symbol neben der Versionsnummer öffnet die Release Notes. Admins legen dort Einträge aus Version, Datum und Text an und
 ändern oder löschen sie. Alle anderen lesen sie nur. Unten im Fenster steht der Stand des Images (`sha-…`).
+
+## Stufen
+
+Jeder Geschäftspartner bekommt automatisch eine Stufe. Sie folgt aus seinen Dokumenten und lässt sich nicht von Hand ändern:
+
+| Stufe | Bedingung |
+|---|---|
+| Platin | mindestens ein gültiger Kooperationsvertrag |
+| Gold | mindestens drei gültige NDAs |
+| Silber | ein oder zwei gültige NDAs |
+| Stein | alles andere |
+
+Abgelaufene Dokumente zählen nicht, solche ohne Ablaufdatum gelten als gültig. Läuft ein Vertrag ab, ändert sich die Stufe von selbst.
+Die Regel steht in `app/tiers.py` (Excel) und `app/static/js/tiers.js` (Oberfläche), die Farben in `theme.css`.
 
 ## Dokumente
 

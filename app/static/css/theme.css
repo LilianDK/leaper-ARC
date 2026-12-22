@@ -56,12 +56,20 @@
   --panel-shadow: 0 2px 12px rgba(15, 31, 56, 0.12);
   --panel-blur: 8px;          /* Weichzeichner hinter den Boxen */
 
-  /* ---------- 4. Layout ---------- */
+  /* ---------- 4. Stufen der Partner, in hell und dunkel gleich ---------- */
+  --tier-platin: #cfe6f2;
+  --tier-gold: #e6b93c;
+  --tier-silber: #c2c7ce;
+  --tier-stein: #6f665d;
+  --on-tier: #0f1f38;
+  --on-tier-stein: #ffffff;
+
+  /* ---------- 5. Layout ---------- */
   --topbar-height: 56px;
   --pattern-size: 320px 340px; /* Größe einer Kachel des Hintergrundmusters */
 }
 
-/* ---------- 5. Farben hell ---------- */
+/* ---------- 6. Farben hell ---------- */
 :root, :root[data-theme="light"] {
   color-scheme: light;
   --topbar: #0b1f3d;          /* Kopfzeile */
@@ -97,7 +105,7 @@
   --neutral: #5b6b82;         /* Ebenen außerhalb der Säulen */
 }
 
-/* ---------- 6. Farben dunkel ---------- */
+/* ---------- 7. Farben dunkel ---------- */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --topbar: #06122a;

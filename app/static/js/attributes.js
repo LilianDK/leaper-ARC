@@ -12,6 +12,15 @@ let revision = 0;
 
 const hasOptions = (type) => type === "select" || type === "multi";
 
+/** Auswahl des Ja/Nein-Attributs, das auf „Ja“ stehen muss. Neue Attribute stehen erst nach dem Speichern bereit. */
+function dependency(a, i) {
+  const switches = draft.filter((x) => x.type === "boolean" && x.id !== null);
+  if (a.type === "boolean" || !switches.some((x) => x.id === a.depends_on)) a.depends_on = null;
+  if (a.type === "boolean" || !switches.length) return '<span class="attr-depends"></span>';
+  return `<select class="input attr-depends" data-i="${i}" data-k="depends_on" aria-label="Attribut ${i + 1} nur ausfüllbar bei Ja in">
+    <option value="">immer</option>${switches.map((x) => `<option value="${x.id}" ${x.id === a.depends_on ? "selected" : ""}>nur bei ${esc(x.name)} = Ja</option>`).join("")}</select>`;
+}
+
 function attrRow(a, i) {
   const n = i + 1;
   const options = Object.entries(TYPES).map(([k, label]) => `<option value="${k}" ${a.type === k ? "selected" : ""}>${label}</option>`).join("");
@@ -24,6 +33,7 @@ function attrRow(a, i) {
       ${hasOptions(a.type)
         ? `<input class="input attr-options" data-i="${i}" data-k="optionsText" value="${esc(a.optionsText)}" placeholder="Werte mit Semikolon trennen" aria-label="Auswahlwerte von Attribut ${n}">`
         : '<span class="attr-options"></span>'}
+      ${dependency(a, i)}
       <span class="attr-actions">
         <button class="icon" type="button" data-move="-1" data-at="${i}" ${i === 0 ? "disabled" : ""} title="Nach vorn" aria-label="Attribut ${n} nach vorn">↑</button>
         <button class="icon" type="button" data-move="1" data-at="${i}" ${i === draft.length - 1 ? "disabled" : ""} title="Nach hinten" aria-label="Attribut ${n} nach hinten">↓</button>
@@ -34,7 +44,7 @@ function attrRow(a, i) {
 
 function render() {
   $("attr-list").innerHTML = draft.length
-    ? `<div class="attr-row attr-head label"><span>#</span><span>Name</span><span>Typ</span><span>Pflicht</span><span>Auswahlwerte</span><span></span></div>`
+    ? `<div class="attr-row attr-head label"><span>#</span><span>Name</span><span>Typ</span><span>Pflicht</span><span>Auswahlwerte</span><span>Ausfüllbar</span><span></span></div>`
       + draft.map(attrRow).join("")
     : '<p class="hint">Keine Attribute. Lege mit „+ Attribut hinzufügen“ das erste an.</p>';
   $("attr-removed").hidden = !removed.length;
@@ -53,7 +63,7 @@ function open() {
 }
 
 function add() {
-  draft.push({ id: null, name: "", type: "text", required: false, optionsText: "" });
+  draft.push({ id: null, name: "", type: "text", required: false, optionsText: "", depends_on: null });
   render();
   [...$("attr-list").querySelectorAll('input[data-k="name"]')].at(-1).focus();
 }
@@ -85,8 +95,8 @@ async function save() {
   }
   $("attr-save").disabled = true;
   try {
-    await api.saveAttributes(revision, draft.map(({ id, name, type, required, optionsText }) =>
-      ({ id, name, type, required, options: hasOptions(type) ? optionsText.split(";") : [] })));
+    await api.saveAttributes(revision, draft.map(({ id, name, type, required, optionsText, depends_on }) =>
+      ({ id, name, type, required, depends_on, options: hasOptions(type) ? optionsText.split(";") : [] })));
     await loadTable();
     renderAttributeCount();
     refreshView();
@@ -104,7 +114,8 @@ export function initAttributes() {
   const list = $("attr-list");
   list.addEventListener("input", (e) => {
     const { i, k } = e.target.dataset;
-    if (i !== undefined) draft[i][k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    if (k === "depends_on") draft[i][k] = Number(e.target.value) || null;
+    else if (i !== undefined) draft[i][k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
   });
   list.addEventListener("change", (e) => { if (e.target.dataset.k === "type") render(); });  // Auswahlwerte ein-/ausblenden
   list.addEventListener("keydown", (e) => {

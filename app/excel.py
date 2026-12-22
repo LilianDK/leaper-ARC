@@ -6,6 +6,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from tiers import tiers
 from value_types import as_date, display
 
 
@@ -17,7 +18,7 @@ def _write(cell, value, kind: str) -> None:
         cell.number_format = "DD.MM.YYYY"
     elif kind == "boolean":
         cell.value = "Ja" if value else "Nein"
-    elif kind in ("multi", "links"):
+    elif kind in ("multi", "links", "contacts"):
         _write(cell, display(value), "text")
         if kind == "links" and len(value) == 1 and value[0]["url"]:
             cell.hyperlink = value[0]["url"]
@@ -55,15 +56,18 @@ def _shares_sheet(ws, attributes: list[dict], partners: list[dict], shares: list
     ws.freeze_panes = "A2"
 
 
-def build_workbook(attributes: list[dict], partners: list[dict], shares: list[dict]) -> bytes:
+def build_workbook(attributes: list[dict], partners: list[dict], shares: list[dict], documents: list[dict]) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Geschäftspartner"
     _head(ws, 1, "ID")
-    ws.column_dimensions["A"].width = 12
+    _head(ws, 2, "Stufe")
+    ws.column_dimensions["A"].width = ws.column_dimensions["B"].width = 12
+    tier = tiers(documents)
     for row, p in enumerate(partners, 2):
         _write(ws.cell(row, 1), p["number"], "text")
-    for col, a in enumerate(attributes, 2):
+        _write(ws.cell(row, 2), tier.get(p["id"], "Stein"), "text")
+    for col, a in enumerate(attributes, 3):
         _head(ws, col, a["name"])
         width = len(a["name"])
         for row, p in enumerate(partners, 2):
@@ -71,7 +75,7 @@ def build_workbook(attributes: list[dict], partners: list[dict], shares: list[di
             _write(ws.cell(row, col), value, a["type"])
             width = max(width, len(str(value or "")))
         ws.column_dimensions[get_column_letter(col)].width = min(max(12, width + 2), 60)
-    ws.freeze_panes = "C2"
+    ws.freeze_panes = "D2"
     ws.auto_filter.ref = ws.dimensions
     _shares_sheet(wb.create_sheet("Beteiligungen"), attributes, partners, shares)
     buf = io.BytesIO()

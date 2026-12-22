@@ -5,6 +5,7 @@ Aufbau:
   storage.py      Attribute, Geschäftspartner, Beteiligungen und Release Notes speichern (SQLite)
   value_types.py  Werte je Attributtyp prüfen
   documents.py    Links und Pfade der Dokumentenablage, dazu ältere Dateien
+  tiers.py        Stufe je Geschäftspartner
   excel.py        Excel-Datei bauen
   tracing.py      optionales Langfuse-Tracing
   static/         Oberfläche (Aussehen: static/css/theme.css)
@@ -195,7 +196,7 @@ def delete_release(release_id: int, revision: int, user: User = Depends(admin_us
 def export(user: User = Depends(current_user)):
     with traced("export-excel", user) as span:
         table = storage.load_table()
-        content = build_workbook(table["attributes"], table["partners"], table["shares"])
+        content = build_workbook(table["attributes"], table["partners"], table["shares"], table["documents"])
         span.update(output={"partners": len(table["partners"])})
     filename = f"geschaeftspartner_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
     return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
