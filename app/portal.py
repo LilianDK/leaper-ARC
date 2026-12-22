@@ -12,6 +12,7 @@ from fastapi import Depends, HTTPException, Request
 import config
 
 COOKIE = "portal_session"
+DELETER = "admin"  # nur dieser Benutzername darf Geschäftspartner löschen
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,10 @@ class User:
     @property
     def is_admin(self) -> bool:
         return self.role == "admin"
+
+    @property
+    def may_delete_partners(self) -> bool:
+        return self.is_admin and self.name == DELETER
 
 
 def session_token(cookie_header: str) -> str | None:
@@ -52,4 +57,10 @@ async def current_user(request: Request) -> User:
 async def admin_user(user: User = Depends(current_user)) -> User:
     if not user.is_admin:
         raise HTTPException(403, "Attribute darf nur ein Admin ändern.")
+    return user
+
+
+async def partner_deleter(user: User = Depends(current_user)) -> User:
+    if not user.may_delete_partners:
+        raise HTTPException(403, f"Geschäftspartner darf nur der Nutzer „{DELETER}“ löschen.")
     return user

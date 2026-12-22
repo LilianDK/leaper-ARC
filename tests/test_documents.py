@@ -4,7 +4,7 @@ import pytest
 
 import documents
 import storage
-from test_api import USER, create, table
+from test_api import DELETER, USER, create, table
 
 PDF = b"%PDF-1.4\n..."
 LINK = "https://dms.example/ablage/NDA%20A.pdf"
@@ -88,6 +88,6 @@ def test_alte_datei_bleibt_abrufbar_bis_man_sie_loescht(client, partner):
 
 def test_partner_mit_dokumenten_bleibt(client, partner):
     d = add(client, partner).json()["id"]
-    assert client.delete(f"/api/partners/{partner}?version=1", headers=USER).status_code == 400
+    assert client.delete(f"/api/partners/{partner}?version=1", headers=DELETER).status_code == 400
     client.delete(f"/api/documents/{d}", headers=USER)
-    assert client.delete(f"/api/partners/{partner}?version=1", headers=USER).status_code == 204
+    assert client.delete(f"/api/partners/{partner}?version=1", headers=DELETER).status_code == 204

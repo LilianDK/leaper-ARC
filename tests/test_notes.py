@@ -6,7 +6,7 @@ import yaml
 from openpyxl import load_workbook
 
 import storage
-from test_api import ADMIN, USER, create, ids, save, table
+from test_api import ADMIN, DELETER, USER, create, ids, save, table
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def test_nur_eigene_aendern_admin_alle(client, partner):
 
 def test_partner_loeschen_loescht_notizen(client, partner):
     add(client, partner)
-    assert client.delete(f"/api/partners/{partner}?version=1", headers=USER).status_code == 204
+    assert client.delete(f"/api/partners/{partner}?version=1", headers=DELETER).status_code == 204
     assert table(client)["notes"] == []
 
 

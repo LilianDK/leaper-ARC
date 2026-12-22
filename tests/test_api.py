@@ -6,6 +6,7 @@ from openpyxl import load_workbook
 import storage
 
 ADMIN, USER = {"x-test-role": "admin"}, {"x-test-role": "user"}
+DELETER = {**ADMIN, "x-test-name": "admin"}
 
 
 def table(c, who=ADMIN):
@@ -51,17 +52,27 @@ def test_partner_pflegen_als_normaler_nutzer(client):
     assert r.json()["updated_by"] == "test"
     # veralteter Stand
     assert client.put(url, json={"version": 1, "values": {name: "x"}}, headers=USER).status_code == 409
-    assert client.delete(url + "?version=1", headers=USER).status_code == 409
-    assert client.delete(url + "?version=2", headers=USER).status_code == 204
-    assert client.delete(url + "?version=2", headers=USER).status_code == 404
+    assert client.delete(url + "?version=1", headers=DELETER).status_code == 409
+    assert client.delete(url + "?version=2", headers=DELETER).status_code == 204
+    assert client.delete(url + "?version=2", headers=DELETER).status_code == 404
     assert table(client)["partners"] == []
+
+
+def test_nur_nutzer_admin_loescht_partner(client):
+    url = f"/api/partners/{create(client, Name='A').json()['id']}?version=1"
+    for who in (USER, ADMIN, {**USER, "x-test-name": "admin"}, {**ADMIN, "x-test-name": "Admin"}):
+        assert client.get("/api/me", headers=who).json()["may_delete_partners"] is False
+        assert client.delete(url, headers=who).status_code == 403
+    assert len(table(client)["partners"]) == 1
+    assert client.get("/api/me", headers=DELETER).json()["may_delete_partners"] is True
+    assert client.delete(url, headers=DELETER).status_code == 204
 
 
 def test_id_eindeutig_und_nie_wieder_vergeben(client):
     first, second = create(client, Name="A").json(), create(client, Name="A").json()
     assert (first["number"], second["number"]) == ("leaper-001", "leaper-002")
     assert create(client, Art="gibt es nicht").status_code == 400  # abgelehnt: verbraucht keine Nummer
-    client.delete(f"/api/partners/{second['id']}?version=1", headers=USER)
+    client.delete(f"/api/partners/{second['id']}?version=1", headers=DELETER)
     assert create(client, Name="B").json()["number"] == "leaper-003"
     storage.init()  # Neustart
     assert create(client, Name="C").json()["number"] == "leaper-004"
