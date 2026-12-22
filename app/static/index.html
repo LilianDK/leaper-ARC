@@ -103,6 +103,7 @@
         <tbody id="partner-rows"></tbody>
       </table>
     </div>
+    <p id="table-more" class="hint" hidden>Weitere Einträge werden geladen …</p>
     <p id="empty" class="hint" hidden></p>
     </div>
 
@@ -116,7 +117,7 @@
         <button id="graph-in" class="secondary" type="button" aria-label="Vergrößern">+</button>
         <button id="graph-fit" class="secondary" type="button">Einpassen</button>
       </div>
-      <p id="graph-hint" class="hint" hidden>Für eine Industrie-Ebene fehlt ein Attribut vom Typ Auswahl oder Mehrfachauswahl. Ein Admin kann es anlegen.</p>
+      <p id="graph-hint" class="hint" hidden>Für Säulen oder Ebenen über den Unternehmen fehlen passende Attribute (zwei vom Typ Ja/Nein, Auswahl oder Mehrfachauswahl). Ein Admin kann sie anlegen.</p>
       <p id="graph-empty" class="hint" hidden>Noch keine Geschäftspartner.</p>
       <div id="graph-box" class="graph-box">
         <svg id="graph" role="group" aria-label="Graph der Geschäftspartner"></svg>
@@ -128,10 +129,9 @@
       <form id="doc-form" class="share-form doc-form">
         <select id="doc-partner" class="input" name="partner_id" required aria-label="Geschäftspartner"></select>
         <select id="doc-kind" class="input" name="kind" aria-label="Art des Dokuments"></select>
-        <input id="doc-url" class="input" type="url" name="url" required maxlength="2000" placeholder="Link zum NDA (https://…)" aria-label="Link zum NDA">
-        <input id="doc-file" class="input" type="file" name="file" required accept=".pdf,.docx" aria-label="PDF- oder Word-Datei">
+        <input class="input" name="url" required maxlength="2000" placeholder="Link (https://…) oder Pfad (\\server\ordner\datei.pdf)" aria-label="Link oder Pfad zum Dokument">
         <label class="graph-option">Gültig bis <input class="input" type="date" name="valid_until" title="Leer lassen, wenn unbefristet"></label>
-        <button id="doc-submit" class="primary" type="submit">Hochladen</button>
+        <button class="primary" type="submit">Hinzufügen</button>
       </form>
       <div id="doc-msg" class="msg" role="alert"></div>
       <div class="results-head">
@@ -141,7 +141,7 @@
       </div>
       <div id="doc-table" class="table-wrap">
         <table>
-          <thead><tr><th>Geschäftspartner</th><th>Art</th><th>Link oder Datei</th><th>Gültig bis</th><th>Status</th><th>Hinzugefügt</th><th class="actions"></th></tr></thead>
+          <thead><tr><th>Geschäftspartner</th><th>Art</th><th>Dokument</th><th>Gültig bis</th><th>Status</th><th>Hinzugefügt</th><th class="actions"></th></tr></thead>
           <tbody id="doc-rows"></tbody>
         </table>
       </div>

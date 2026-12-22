@@ -14,7 +14,12 @@ export function openPanel(id) { openId = id; error = ""; }
 export function togglePanel(id) { openId = openId === id ? null : id; error = ""; }
 
 // ---------- Helfer ----------
-const find = (id) => state.partners.find((p) => p.id === id);
+let byId = new Map(), indexed = null;
+/** Partner zu einer ID. Der Index entsteht neu, sobald state.partners ersetzt wurde. */
+function find(id) {
+  if (indexed !== state.partners) { indexed = state.partners; byId = new Map(indexed.map((p) => [p.id, p])); }
+  return byId.get(id);
+}
 export const mothers = (id) => state.shares.filter((s) => s.child === id);
 export const daughters = (id) => state.shares.filter((s) => s.parent === id);
 const number = (n) => n.toLocaleString("de-DE", { useGrouping: false, maximumFractionDigits: 2 });
@@ -29,9 +34,10 @@ export function label(id) {
 /** Sichtbare ID, z. B. leaper-001. Vergibt das Backend. */
 export const numberOf = (id) => find(id)?.number ?? "";
 
+const collator = new Intl.Collator("de");
 /** Einträge für Auswahllisten, nach Name. Mit ID, weil Namen doppelt vorkommen können. */
 export const partnerOptions = (partners) => partners.map((p) => [label(p.id), p])
-  .sort((a, b) => a[0].localeCompare(b[0], "de"))
+  .sort((a, b) => collator.compare(a[0], b[0]))
   .map(([name, p]) => `<option value="${p.id}">${esc(name === p.number ? name : `${name} (${p.number})`)}</option>`).join("");
 
 /** Leeres Feld = Anteil unbekannt. */
@@ -48,7 +54,7 @@ export function groupCell(p, off) {
   const up = mothers(p.id).map((s) => `Tochter von ${esc(label(s.parent))}${s.percent === null ? "" : ` (${percentText(s.percent)})`}`);
   const down = daughters(p.id).length;
   if (down) up.push(`${down} ${down === 1 ? "Tochter" : "Töchter"}`);
-  return `<button class="link" type="button" data-act="group" data-id="${p.id}" aria-expanded="${isOpen(p.id)}" ${off}>${up.join("<br>") || "Verknüpfen"}</button>`;
+  return `<button class="link" type="button" data-act="group" data-id="${p.id}" aria-expanded="${isOpen(p.id)}" ${off}>${up.map((t) => `<span class="line">${t}</span>`).join("") || "Verknüpfen"}</button>`;
 }
 
 // ---------- Aufgeklappter Bereich ----------

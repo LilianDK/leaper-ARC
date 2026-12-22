@@ -94,6 +94,7 @@
   --on-expired: #ffffff;
   --graph-line: #9db4d6;      /* Linien im Graphen */
   --second: #0f7b6c;          /* zweite Säule im Graphen */
+  --neutral: #5b6b82;         /* Ebenen außerhalb der Säulen */
 }
 
 /* ---------- 6. Farben dunkel ---------- */
@@ -129,5 +130,6 @@
   --on-expired: #0a1a36;
   --graph-line: #3a5a8c;
   --second: #1c8272;
+  --neutral: #5a6f93;
   --panel-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
 }

@@ -1,6 +1,6 @@
-// Graph als Hierarchie: je Stufe eine durchscheinende Ebene, von oben nach unten Industrien, Mütter, Töchter,
+// Graph als Hierarchie: je Stufe eine durchscheinende Ebene, von oben nach unten Industrien, KRITIS, Mütter, Töchter,
 // Enkel und weitere Stufen, OPIDs. Die Verbindungen laufen zwischen den Ebenen.
-// Die beiden ersten Mehrfachauswahlen (Industrie A und B) sind gleichrangig: Sie stehen als zwei Säulen nebeneinander,
+// Die beiden ersten Ja/Nein-Attribute (Industrie A und B) sind gleichrangig: Sie stehen als zwei Säulen nebeneinander,
 // Unternehmen aus beiden in der Mitte, wo sich die Säulen überschneiden.
 // Unternehmen mit derselben OPID (gleiche Bezeichnung) hängen am selben Knoten.
 import { $, esc, linkHtml } from "./dom.js";
@@ -18,8 +18,14 @@ const short = (s) => (s.length > 26 ? `${s.slice(0, 25)}…` : s);
 const byName = (a, b) => a.localeCompare(b, "de", { numeric: true });
 const groupable = () => state.attributes.filter((a) => a.type === "multi" || a.type === "select");
 const linkAttributes = () => state.attributes.filter((a) => a.type === "links");
-/** Mehrfachauswahl (z. B. Industrie) und Links sind anfangs sichtbar, einfache Auswahl (z. B. Art) nicht. */
+/** Mehrfachauswahl (z. B. KRITIS-Sektoren) und Links sind anfangs sichtbar, einfache Auswahl (z. B. Art) nicht. */
 const isShown = (a) => shown.get(a.id) ?? a.type !== "select";
+/** Die beiden Ja/Nein-Attribute für die Säulen. Sie lassen sich nur gemeinsam ausblenden (Schlüssel "pillars"). */
+function pillarPair() {
+  const two = state.attributes.filter((a) => a.type === "boolean").slice(0, 2);
+  return two.length === 2 ? two : [];
+}
+const pillarsShown = () => shown.get("pillars") ?? true;
 
 // ---------- Daten: Knoten { key, kind: "group" | "partner" | "link", name } und Kanten { from, to, share? } ----------
 function build() {
@@ -33,6 +39,7 @@ function build() {
     return values.get(key);
   };
   state.partners.forEach((p, i) => {
+    if (pillarsShown()) for (const a of pillarPair()) if (p.values[a.id] === true) connect(a, "group", a.name, partners[i]);
     for (const a of groupable().filter(isShown)) for (const name of [p.values[a.id] ?? []].flat()) connect(a, "group", name, partners[i]);
     for (const a of linkAttributes().filter(isShown)) for (const l of p.values[a.id] ?? []) {
       const node = connect(a, "link", l.label, partners[i]);
@@ -65,10 +72,10 @@ function depths() {
   return depth;
 }
 
-/** Zwei Säulen gibt es, solange beide Attribute eingeblendet sind und mindestens eines Werte hat. */
+/** Zwei Säulen gibt es, solange sie eingeblendet sind und mindestens ein Unternehmen zu einer gehört. */
 function findPillars() {
-  const two = groupable().filter((a) => a.type === "multi").slice(0, 2);
-  return two.length === 2 && two.every(isShown) && nodes.some((n) => two.includes(n.attribute)) ? two : null;
+  const two = pillarPair();
+  return nodes.some((n) => two.includes(n.attribute)) ? two : null;
 }
 
 // Zonen von links nach rechts: 0 nur linke Säule, 1 beide, 2 nur rechte Säule, 3 keine von beiden.
@@ -91,8 +98,8 @@ function buildLayers() {
   partners.forEach((n) => (levels[depth(n.id)] ??= []).push(n));
   const title = (i) => (!grouped ? "Unternehmen" : ["Mütter und eigenständige Unternehmen", "Töchter", "Enkel"][i] ?? `Stufe ${i + 1}`);
   layers = [
-    ...groupable().filter((a) => !pillars?.includes(a)).map((a) => ({ title: a.name, kind: "group", areas: [area(of(a))] })),
     ...(pillars ? [{ kind: "pillars", areas: [area(of(pillars[0]), 0, 1.5), area(of(pillars[1]), 1.5, 3)] }] : []),
+    ...groupable().map((a) => ({ title: a.name, kind: "group", areas: [area(of(a))] })),
     ...levels.map((list, i) => ({ title: title(i), kind: "partner", areas: partnerAreas(list) })),
     ...linkAttributes().map((a) => ({ title: a.name, kind: "link", areas: [area(of(a))] })),
   ].filter((l) => l.areas.some((r) => r.nodes.length));
@@ -194,7 +201,7 @@ function draw() {
   };
   // Anteile zuletzt zeichnen und näher an der Tochter, dort verdeckt sie kein Name der Mutter
   const share = (e) => (!e.share || e.share.percent === null || (state.shares.length > MANY_SHARES && !touches(e)) ? "" : `<text class="share-label${dim(touches(e))}" x="${nodeOf(e.from).x * 0.4 + nodeOf(e.to).x * 0.6}" y="${nodeOf(e.from).y * 0.4 + nodeOf(e.to).y * 0.6 + 4}">${percentText(e.share.percent)}</text>`);
-  const node = (n) => `<g class="${n.kind}${n.attribute && n.attribute === pillars?.[1] ? " second" : ""}${n.key === selected ? " selected" : ""}${dim(near.has(n.key))}" transform="translate(${n.x} ${n.y})"
+  const node = (n) => `<g class="${n.kind}${["", " first", " second"][(pillars?.indexOf(n.attribute) ?? -1) + 1]}${n.key === selected ? " selected" : ""}${dim(near.has(n.key))}" transform="translate(${n.x} ${n.y})"
     data-key="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.name)}"><title>${esc(n.name)}</title>${SHAPES[n.kind](n)}</g>`;
   const sheet = (l, kind, from, to) => {
     const s = l.height * SLANT;
@@ -205,8 +212,7 @@ function draw() {
   const plane = (l) => {
     if (l.kind === "pillars") {
       const middle = edgeAt(1.5);
-      return sheet(l, "pillar-a", 0, middle - SPLIT) + sheet(l, "pillar-b", middle + SPLIT, edgeAt(3))
-        + heading(l, pillars[0].name, 0) + heading(l, pillars[1].name, middle + SPLIT);
+      return sheet(l, "pillar-a", 0, middle - SPLIT) + sheet(l, "pillar-b", middle + SPLIT, edgeAt(3));
     }
     const base = l.kind === "partner" && pillars  // Säulen laufen durch und überschneiden sich in der Mitte
       ? sheet(l, "pillar-a", 0, edgeAt(2)) + sheet(l, "pillar-b", edgeAt(1), edgeAt(3)) + (zones[3] ? sheet(l, "partner", edgeAt(3), width) : "")
@@ -237,6 +243,7 @@ function drawInfo() {
   const near = neighbours(n.key), parts = [];
   if (n.kind === "partner") {
     if (n.name !== numberOf(n.id)) parts.push(numberOf(n.id));
+    parts.push(...near.filter((o) => pillars?.includes(o.attribute)).map((o) => esc(o.name)));
     parts.push(...groupable().map((a) => { const own = near.filter((o) => o.kind === "group" && o.attribute === a); return own.length && `${esc(a.name)}: ${own.map((o) => esc(o.name)).join(", ")}`; }),
       ...mothers(n.id).map((s) => `Tochter von ${esc(label(s.parent))} (${percentText(s.percent)})`),
       ...daughters(n.id).map((s) => `Mutter von ${esc(label(s.child))} (${percentText(s.percent)})`),
@@ -246,16 +253,19 @@ function drawInfo() {
       }),
       `<button class="link" type="button" data-open="${n.id}">In der Tabelle öffnen</button>`);
   } else {
-    parts.push(esc(n.attribute.name), ...[...n.urls.values()].map((l) => linkHtml({ label: "Link öffnen", url: l.url })));
+    if (n.attribute.name !== n.name) parts.push(esc(n.attribute.name));
+    parts.push(...[...n.urls.values()].map((l) => linkHtml({ label: "Link öffnen", url: l.url })));
     parts.push(near.map((o) => esc(o.name)).sort(byName).join(", "));
   }
   $("graph-info").innerHTML = `<strong>${esc(n.name)}</strong> · ${parts.filter(Boolean).join(" · ")}`;
 }
 
 export function renderGraph() {
-  $("graph-attributes").innerHTML = [...groupable(), ...linkAttributes()].map((a) =>
-    `<label class="graph-option"><input type="checkbox" data-layer="${a.id}" ${isShown(a) ? "checked" : ""}> ${esc(a.name)}</label>`).join("");
-  $("graph-hint").hidden = groupable().length > 0;
+  const pair = pillarPair();
+  const option = (key, name, on) => `<label class="graph-option"><input type="checkbox" data-layer="${key}" ${on ? "checked" : ""}> ${esc(name)}</label>`;
+  $("graph-attributes").innerHTML = (pair.length ? option("pillars", pair.map((a) => a.name).join(" / "), pillarsShown()) : "")
+    + [...groupable(), ...linkAttributes()].map((a) => option(a.id, a.name, isShown(a))).join("");
+  $("graph-hint").hidden = pair.length > 0 || groupable().length > 0;
   build();
   buildLayers();
   if (!nodes.some((n) => n.key === selected)) selected = null;
@@ -305,7 +315,8 @@ function initPointer(svg) {
 export function initGraph(open) {
   initPointer($("graph"));
   $("graph-attributes").addEventListener("change", (e) => {
-    shown.set(Number(e.target.dataset.layer), e.target.checked);
+    const { layer } = e.target.dataset;
+    shown.set(layer === "pillars" ? layer : Number(layer), e.target.checked);
     renderGraph();
     $("graph-attributes").querySelector(`[data-layer="${e.target.dataset.layer}"]`).focus();
   });

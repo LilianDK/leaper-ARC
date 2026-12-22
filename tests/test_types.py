@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 import pytest
@@ -10,21 +11,21 @@ LINKS = {"type": "links"}
 
 
 def test_mehrfachauswahl(client):
-    industry = str(ids(client)["Industrie A"])
-    assert create(client, Name="A", **{"Industrie A": ["Logistik", "Energie"]}).json()["values"][industry] == ["Energie", "Logistik"]
-    assert create(client, Name="B", **{"Industrie A": ["Raumfahrt"]}).status_code == 400
-    assert create(client, Name="C", **{"Industrie A": []}).json()["values"][industry] is None
+    sector = str(ids(client)["KRITIS-Sektoren"])
+    assert create(client, Name="A", **{"KRITIS-Sektoren": ["Wasser", "Energie"]}).json()["values"][sector] == ["Energie", "Wasser"]
+    assert create(client, Name="B", **{"KRITIS-Sektoren": ["Raumschiffe"]}).status_code == 400
+    assert create(client, Name="C", **{"KRITIS-Sektoren": []}).json()["values"][sector] is None
     attributes = table(client)["attributes"]
-    a = next(x for x in attributes if x["name"] == "Industrie A")
+    a = next(x for x in attributes if x["name"] == "KRITIS-Sektoren")
     options = a["options"]
     a["type"] = "select"
     assert save(client, attributes).status_code == 409  # zwei Werte passen nicht in eine einfache Auswahl
     a["type"], a["options"] = "text", []
     assert save(client, attributes).status_code == 200
-    assert table(client)["partners"][0]["values"][industry] == "Energie; Logistik"
+    assert table(client)["partners"][0]["values"][sector] == "Energie; Wasser"
     a["type"], a["options"] = "multi", options
     assert save(client, attributes).status_code == 200
-    assert table(client)["partners"][0]["values"][industry] == ["Energie", "Logistik"]
+    assert table(client)["partners"][0]["values"][sector] == ["Energie", "Wasser"]
 
 
 def test_mehrere_opid_je_partner(client):
@@ -63,7 +64,44 @@ def test_vorhandene_installation_bekommt_neue_attribute_einmal(tmp_path, monkeyp
     con.close()
     storage.init()
     schema = storage.load_schema()
-    assert [a["name"] for a in schema["attributes"]] == ["Firma", "Industrie A", "Industrie B", "OPID"]
+    assert [a["name"] for a in schema["attributes"]] == ["Firma", "Industrie A", "Industrie B", "OPID", "KRITIS-Sektoren"]
     storage.save_attributes(schema["revision"], schema["attributes"][:1])
     storage.init()
     assert [a["name"] for a in storage.load_schema()["attributes"]] == ["Firma"]
+
+
+def stand_1_3(client, *extra):
+    """Datenbank auf den Stand von 1.3.0 bringen: Industrie A und B als Mehrfachauswahl, dazu eigene Attribute."""
+    con = sqlite3.connect(storage.DB_FILE)
+    con.execute("UPDATE attributes SET type = 'multi', options = ? WHERE name LIKE 'Industrie _'", (json.dumps(storage.INDUSTRIES),))
+    con.execute("DELETE FROM attributes WHERE name = 'KRITIS-Sektoren'")
+    con.execute("DELETE FROM meta WHERE key = 'attributes_1_4'")
+    for name in extra:
+        con.execute("INSERT INTO attributes (name, type, required, options, position) VALUES (?, 'multi', 0, '[\"Wasser\"]', 99)", (name,))
+    con.commit()
+    con.close()
+
+
+def test_industrien_werden_ja_nein_und_branchen_bleiben(client):
+    stand_1_3(client)
+    old = ids(client)["Industrie A"]
+    create(client, Name="Mit", **{"Industrie A": ["Logistik"]}), create(client, Name="Ohne")
+    storage.init()
+    t, new = table(client), ids(client)
+    types = [(a["name"], a["type"]) for a in t["attributes"]]
+    assert types[6:] == [("Industrie A", "boolean"), ("Industrie B", "boolean"), ("OPID", "links"), ("KRITIS-Sektoren", "multi")]
+    assert [p["values"][str(new["Industrie A"])] for p in t["partners"]] == [True, None]
+    assert [(a["id"], a["name"]) for a in t["removed"]] == [(old, "Industrie A (Branchen)")]
+    assert save(client, t["attributes"] + t["removed"]).status_code == 200  # wiederherstellen
+    assert table(client)["partners"][0]["values"][str(old)] == ["Logistik"]
+    storage.init()
+    assert len(table(client)["attributes"]) == 11
+
+
+def test_eigenes_kritis_attribut_bleibt_allein(client):
+    stand_1_3(client, "Kritis Sektoren")
+    create(client, Name="A", **{"Kritis Sektoren": ["Wasser"]})
+    storage.init()
+    t = table(client)
+    assert [a["name"] for a in t["attributes"] if "kritis" in a["name"].lower()] == ["Kritis Sektoren"]
+    assert t["partners"][0]["values"][str(ids(client)["Kritis Sektoren"])] == ["Wasser"]

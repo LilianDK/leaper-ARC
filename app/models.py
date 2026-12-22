@@ -50,14 +50,9 @@ class DocumentIn(BaseModel):
     valid_until: date | None = None  # None = unbefristet
 
 
-class DocumentLinkIn(DocumentIn):
+class DocumentNew(DocumentIn):
     partner_id: int
-    url: str = Field(max_length=2000)
-
-    @field_validator("url")
-    @classmethod
-    def strip_url(cls, v: str) -> str:
-        return v.strip()
+    url: str = Field(max_length=2000)  # Link oder Pfad
 
 
 class ReleaseIn(BaseModel):
