@@ -4,10 +4,14 @@ Jede Umstellung läuft genau einmal, gemerkt in der Tabelle meta. Danach entsche
 entfernt, kommt nicht zurück. Werte gehen dabei nie verloren, abgelöste Attribute bleiben ausgeblendet erhalten.
 """
 import sqlite3
+from pathlib import Path
 
 from storage import attributes, base
 from storage.base import bump_revision, partner_values, store_values, transaction
 from value_types import contacts_from_text, convert
+
+# Je Version eine Datei <Version>.txt: erste Zeile das Datum (JJJJ-MM-TT), danach der Text
+RELEASE_NOTES = Path(__file__).parent.parent / "release_notes"
 
 DEFAULT_ATTRIBUTES = [
     ("Name", "text", True, []),
@@ -53,6 +57,7 @@ def init() -> None:
             _add_internal_contacts(con)
         if _once(con, "notes_1_6"):
             _texts_to_notes(con)
+        _add_release_notes(con)
 
 
 def _once(con, key: str) -> bool:
@@ -153,3 +158,14 @@ def _texts_to_notes(con) -> None:
                 con.execute("INSERT INTO notes (partner_id, text, author) VALUES (?, ?, '')", (partner_id, text))
     if old:
         bump_revision(con)
+
+
+def _add_release_notes(con) -> None:
+    """Mitgelieferte Release Notes eintragen, jede nur einmal. Danach gehören sie dem Admin: Was er ändert oder löscht, bleibt
+    so. Gibt es unter dem Titel schon einen eigenen Eintrag, hat der Vorrang."""
+    for file in sorted(RELEASE_NOTES.glob("*.txt")):
+        if not _once(con, f"release_{file.stem}"):
+            continue
+        released_on, text = file.read_text(encoding="utf-8").split("\n", 1)
+        if not con.execute("SELECT 1 FROM releases WHERE title = ?", (file.stem,)).fetchone():
+            con.execute("INSERT INTO releases (title, released_on, text) VALUES (?, ?, ?)", (file.stem, released_on, text.strip()))

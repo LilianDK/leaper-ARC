@@ -97,7 +97,9 @@ fängt keine Klicks ab und bleibt weg, wenn im Betriebssystem „weniger Bewegun
 ## Release Notes
 
 Das Info-Symbol neben der Versionsnummer öffnet die Release Notes. Admins legen dort Einträge aus Version, Datum und Text an und
-ändern oder löschen sie. Alle anderen lesen sie nur. Unten im Fenster steht der Stand des Images (`sha-…`).
+ändern oder löschen sie. Alle anderen lesen sie nur. Jede Version bringt ihren Eintrag selbst mit: `app/release_notes/<Version>.txt`,
+erste Zeile das Datum, danach der Text. Die App trägt ihn beim Start genau einmal ein. Änderungen und Löschungen durch Admins bleiben
+bestehen, und ein eigener Eintrag mit demselben Titel hat Vorrang. Unten im Fenster steht der Stand des Images (`sha-…`).
 
 ## Export
 

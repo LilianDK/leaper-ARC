@@ -17,6 +17,7 @@ import storage  # noqa: E402
 def client(tmp_path, monkeypatch):
     """App mit leerem Datenordner. Die Rolle steht im Header x-test-role statt im Portal."""
     monkeypatch.setattr(storage.base, "DB_FILE", tmp_path / "leaper.db")
+    monkeypatch.setattr(storage.migrations, "RELEASE_NOTES", tmp_path / "release_notes")  # Tests beginnen ohne Einträge
 
     async def fake_user(request: Request):
         role = request.headers.get("x-test-role")
