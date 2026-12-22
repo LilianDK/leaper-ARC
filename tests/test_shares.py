@@ -67,4 +67,5 @@ def test_loesen_und_partner_loeschen(client, abc):
 def test_excel_blatt(client, abc):
     link(client, abc[0], abc[1], 51)
     wb = load_workbook(io.BytesIO(client.get("/api/export", headers=USER).content))
-    assert [[c.value for c in r] for r in wb["Beteiligungen"]] == [["Mutter", "Tochter", "Anteil in %"], ["A", "B", 51]]
+    assert [[c.value for c in r] for r in wb["Beteiligungen"]] == [
+        ["Mutter-ID", "Mutter", "Tochter-ID", "Tochter", "Anteil in %"], ["leaper-001", "A", "leaper-002", "B", 51]]

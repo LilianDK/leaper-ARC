@@ -15,7 +15,7 @@ Browser ──► leaper-ARC (FastAPI) ──► app-portal  /api/me   Wer ist a
 
 ## Rollen
 
-| Rolle in app-portal | Partner, Konzern, Dokumente und Graph sehen und pflegen, Excel | Attribute verwalten |
+| Rolle in app-portal | Partner, Konzern, Dokumente und Graph sehen und pflegen, Excel, Release Notes lesen | Attribute verwalten, Release Notes pflegen |
 |---|---|---|
 | `admin` | ja | ja |
 | `user` (z. B. der Nutzer „test“) | ja | nein |
@@ -34,6 +34,9 @@ Typen: Text, Zahl, Datum, Ja/Nein, Auswahl, Mehrfachauswahl und Links, jeweils a
 
 „Links“ nimmt je Partner beliebig viele Einträge aus Bezeichnung und Adresse auf, so wie das vorhandene Attribut **OPID**.
 Fehlt die Bezeichnung, wird das Ende des Links verwendet.
+
+Zusätzlich hat jeder Geschäftspartner eine feste **ID** wie `leaper-001`. Die App vergibt sie beim Anlegen fortlaufend. Sie lässt sich
+nicht ändern und wird auch nach dem Löschen nicht erneut vergeben. Einträge aus älteren Versionen haben ihre ID nach dem Update sofort.
 
 - **Umbenennen und Sortieren** ändert keine Werte.
 - **Entfernen** blendet das Attribut aus. Die Werte bleiben gespeichert, „Wiederherstellen“ holt beides zurück.
@@ -64,6 +67,16 @@ Graphen in zwei Säulen. Unternehmen stehen unter ihrer Säule. Gehört eines zu
 Jedes weitere Attribut vom Typ Auswahl, Mehrfachauswahl oder Links bekommt eine eigene Ebene, die sich ein- und ausblenden lässt. Angelegt sind
 zwei Industrie-Attribute mit den Platzhaltern „Industrie A“ und „Industrie B“. Namen und Auswahlwerte legt der Admin unter
 „Attribute verwalten“ fest, sie gelten dann auch im Graphen.
+
+## Leaper
+
+Solange jemand etwas pflegt (Partner, Konzern, Dokument, Attribute, Release Notes), hüpft ein kleiner Leaper der Maus hinterher. Er
+fängt keine Klicks ab und bleibt weg, wenn im Betriebssystem „weniger Bewegung“ eingestellt ist oder das Gerät keine Maus hat.
+
+## Release Notes
+
+Das Info-Symbol neben der Versionsnummer öffnet die Release Notes. Admins legen dort Einträge aus Version, Datum und Text an und
+ändern oder löschen sie. Alle anderen lesen sie nur. Unten im Fenster steht der Stand des Images (`sha-…`).
 
 ## Dokumente
 

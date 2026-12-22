@@ -5,7 +5,7 @@
 // Unternehmen mit derselben OPID (gleiche Bezeichnung) hängen am selben Knoten.
 import { $, esc, linkHtml } from "./dom.js";
 import { state } from "./state.js";
-import { daughters, label, mothers, percentText } from "./shares.js";
+import { daughters, label, mothers, numberOf, percentText } from "./shares.js";
 
 const MANY_SHARES = 25;  // darüber stehen Anteile nur am angeklickten Knoten, sonst überdecken sie sich
 const shown = new Map(); // Attribut-ID -> Ebene ein- oder ausgeblendet, sobald jemand umgeschaltet hat
@@ -236,6 +236,7 @@ function drawInfo() {
   if (!n) { $("graph-info").textContent = "Auf einen Knoten klicken, um seine Verbindungen hervorzuheben."; return; }
   const near = neighbours(n.key), parts = [];
   if (n.kind === "partner") {
+    if (n.name !== numberOf(n.id)) parts.push(numberOf(n.id));
     parts.push(...groupable().map((a) => { const own = near.filter((o) => o.kind === "group" && o.attribute === a); return own.length && `${esc(a.name)}: ${own.map((o) => esc(o.name)).join(", ")}`; }),
       ...mothers(n.id).map((s) => `Tochter von ${esc(label(s.parent))} (${percentText(s.percent)})`),
       ...daughters(n.id).map((s) => `Mutter von ${esc(label(s.child))} (${percentText(s.percent)})`),

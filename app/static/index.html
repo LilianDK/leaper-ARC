@@ -31,6 +31,9 @@
   <div class="brand">
     <span class="brand-name">leaper-ARC</span>
     <span id="version" class="version"></span>
+    <button id="release-open" class="info-button" type="button" title="Release Notes" aria-label="Release Notes" aria-haspopup="dialog" hidden>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.8"/><path d="M8 7.2v4.2M8 4.4v.4"/></svg>
+    </button>
   </div>
   <div class="topbar-side">
     <span id="user-name"></span>
@@ -39,6 +42,17 @@
     <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
   </div>
 </header>
+
+<dialog id="releases" class="releases" aria-labelledby="release-title">
+  <div class="releases-head">
+    <h2 id="release-title">Release Notes</h2>
+    <button id="release-add" class="secondary" type="button" hidden>+ Eintrag</button>
+    <button id="release-close" class="icon" type="button" title="Schließen" aria-label="Schließen">✕</button>
+  </div>
+  <div id="release-list" class="release-list"></div>
+  <div id="release-msg" class="msg" role="alert"></div>
+  <p id="release-build" class="release-build"></p>
+</dialog>
 
 <main class="layout">
   <div class="page-head">

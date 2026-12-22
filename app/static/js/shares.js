@@ -20,11 +20,19 @@ export const daughters = (id) => state.shares.filter((s) => s.parent === id);
 const number = (n) => n.toLocaleString("de-DE", { useGrouping: false, maximumFractionDigits: 2 });
 export const percentText = (p) => (p === null ? "Anteil unbekannt" : `${number(p)} %`);
 
-/** Bezeichnung eines Partners: das erste Textattribut. */
+/** Bezeichnung eines Partners: das erste Textattribut, sonst die ID. */
 export function label(id) {
   const first = state.attributes.find((a) => a.type === "text");
-  return (first && find(id)?.values[first.id]) || `Nr. ${id}`;
+  return (first && find(id)?.values[first.id]) || numberOf(id);
 }
+
+/** Sichtbare ID, z. B. leaper-001. Vergibt das Backend. */
+export const numberOf = (id) => find(id)?.number ?? "";
+
+/** Einträge für Auswahllisten, nach Name. Mit ID, weil Namen doppelt vorkommen können. */
+export const partnerOptions = (partners) => partners.map((p) => [label(p.id), p])
+  .sort((a, b) => a[0].localeCompare(b[0], "de"))
+  .map(([name, p]) => `<option value="${p.id}">${esc(name === p.number ? name : `${name} (${p.number})`)}</option>`).join("");
 
 /** Leeres Feld = Anteil unbekannt. */
 function parsePercent(text) {
@@ -74,16 +82,13 @@ function motherList(id) {
 }
 
 export function panelRow(p, columns) {
-  const options = state.partners.filter((x) => x.id !== p.id).map((x) => [label(x.id), x.id])
-    .sort((a, b) => a[0].localeCompare(b[0], "de"));
-  const twice = (name) => options.filter((o) => o[0] === name).length > 1;
   return `<tr class="panel-row"><td colspan="${columns}"><div class="group-panel">
     <section><h2 class="label">Mütter von ${esc(label(p.id))}</h2>${motherList(p.id)}</section>
     <section><h2 class="label">Töchter von ${esc(label(p.id))}</h2>${tree(p.id, 100) || '<p class="hint">Keine Töchter eingetragen.</p>'}</section>
     <form class="share-form" data-share-form>
       <select class="input" name="kind" aria-label="Art der Verknüpfung"><option value="child">Tochter hinzufügen</option><option value="parent">Mutter hinzufügen</option></select>
       <select class="input" name="partner" required aria-label="Geschäftspartner"><option value="">Geschäftspartner wählen</option>
-        ${options.map(([name, id]) => `<option value="${id}">${esc(name)}${twice(name) ? ` (Nr. ${id})` : ""}</option>`).join("")}</select>
+        ${partnerOptions(state.partners.filter((x) => x.id !== p.id))}</select>
       <span class="share-percent"><input class="input" name="percent" inputmode="decimal" placeholder="Anteil" aria-label="Anteil in Prozent, leer wenn unbekannt"> %</span>
       <button class="secondary" type="submit">Verknüpfen</button>
     </form>

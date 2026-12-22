@@ -2,7 +2,7 @@
 
 Aufbau:
   portal.py       Anmeldung und Rolle aus app-portal
-  storage.py      Attribute, Geschäftspartner und Beteiligungen speichern (SQLite)
+  storage.py      Attribute, Geschäftspartner, Beteiligungen und Release Notes speichern (SQLite)
   value_types.py  Werte je Attributtyp prüfen
   documents.py    Dateien der Dokumentenablage
   excel.py        Excel-Datei bauen
@@ -23,7 +23,7 @@ import documents
 import storage
 import tracing
 from excel import build_workbook
-from models import AttributesIn, DocumentIn, DocumentKind, PartnerIn, PartnerUpdate, ShareIn
+from models import AttributesIn, DocumentIn, DocumentKind, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
 from portal import User, admin_user, current_user
 
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
@@ -171,6 +171,30 @@ def get_document_file(document_id: int, user: User = Depends(current_user)):
 def delete_document(document_id: int, user: User = Depends(current_user)):
     with traced("delete-document", user, document_id=document_id):
         documents.delete(document_id)
+
+
+# ---------- Release Notes (lesen alle angemeldeten Nutzer, pflegen nur Admin) ----------
+@app.get("/api/releases")
+def get_releases(_user: User = Depends(current_user)):
+    return storage.load_releases()
+
+
+@app.post("/api/releases", status_code=201)
+def post_release(body: ReleaseIn, user: User = Depends(admin_user)):
+    with traced("create-release", user, content=body.model_dump(mode="json")):
+        return storage.create_release(body.title, body.released_on.isoformat(), body.text)
+
+
+@app.put("/api/releases/{release_id}")
+def put_release(release_id: int, body: ReleaseUpdate, user: User = Depends(admin_user)):
+    with traced("update-release", user, content=body.model_dump(mode="json"), release_id=release_id):
+        return storage.update_release(release_id, body.revision, body.title, body.released_on.isoformat(), body.text)
+
+
+@app.delete("/api/releases/{release_id}", status_code=204)
+def delete_release(release_id: int, revision: int, user: User = Depends(admin_user)):
+    with traced("delete-release", user, release_id=release_id):
+        storage.delete_release(release_id, revision)
 
 
 # ---------- Excel ----------
