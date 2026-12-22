@@ -3,8 +3,8 @@
 #   DOCKERHUB_USERNAME  Docker-Hub-Benutzername (optional, Standard siehe env unten)
 #   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write")
 # Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.7.1 (Tag "1.7.1").
-# Jeder Build erzeugt eine SBOM (Liste aller enthaltenen Pakete): am Image und als Datei beim Workflow-Lauf.
 # Danach schreibt er Image-Namen und Tag in charts/leaper-arc/values-prod.yaml -> Argo CD synct (GitOps).
+# Jeder Build erzeugt eine SBOM (Liste aller enthaltenen Pakete): am Image und als Datei beim Workflow-Lauf.
 name: Docker Hub
 
 on:

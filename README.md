@@ -177,6 +177,21 @@ Ohne Keys ist das Tracing aus.
 Dateiinhalte gehen nie an Langfuse. Auch die Werte der Geschäftspartner werden **nicht** übertragen, weil es Kontaktdaten sein können. Mit `LANGFUSE_LOG_CONTENT=true` gehen
 sie mit. Das ist anders als bei quackflow-F14, dort ist die Übertragung voreingestellt.
 
+## SBOM
+
+Die SBOM (Software Bill of Materials) listet alle Pakete im Image mit Version und Lizenz: Python-Pakete und Debian-Pakete. Der
+Workflow „Docker Hub“ erzeugt sie bei jedem Build neu:
+
+- **Als Datei** (CycloneDX, JSON): in GitHub unter Actions den Lauf öffnen, unten bei Artifacts `leaper-arc-sbom.cdx.json`.
+  GitHub löscht sie nach einiger Zeit, normalerweise nach 90 Tagen.
+- **Am Image** (SPDX), solange es das Image gibt:
+
+```powershell
+docker buildx imagetools inspect schiggyldk/leaper-arc:latest --format '{{ json (index .SBOM "linux/amd64").SPDX }}'
+```
+
+Die Oberfläche verwendet keine fremden Bibliotheken.
+
 ## Kubernetes mit Helm und Argo CD
 
 Aufgebaut wie quackflow-F14: Push auf `main` → Tests → Image auf Docker Hub → Tag in
@@ -206,21 +221,6 @@ kubectl -n leaper-arc create secret generic leaper-arc-secrets --from-literal=LA
 
 Die Daten liegen auf einem PVC, deshalb läuft genau ein Pod. Das PVC bleibt erhalten, wenn die App gelöscht wird. Eine Sicherung
 des PVC richtet der Chart nicht ein.
-
-## SBOM
-
-Die SBOM (Software Bill of Materials) listet alle Pakete im Image mit Version und Lizenz: Python-Pakete und Debian-Pakete. Der
-Workflow „Docker Hub“ erzeugt sie bei jedem Build neu:
-
-- **Als Datei** (CycloneDX, JSON): in GitHub unter Actions den Lauf öffnen, unten bei Artifacts `leaper-arc-sbom.cdx.json`.
-  GitHub löscht sie nach einiger Zeit, normalerweise nach 90 Tagen.
-- **Am Image** (SPDX), solange es das Image gibt:
-
-```powershell
-docker buildx imagetools inspect schiggyldk/leaper-arc:latest --format '{{ json (index .SBOM "linux/amd64").SPDX }}'
-```
-
-Die Oberfläche verwendet keine fremden Bibliotheken.
 
 ## Aussehen anpassen
 
