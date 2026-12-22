@@ -57,7 +57,11 @@ Unternehmen, Töchter, Enkel und weitere Stufen, OPIDs. Konzernverbindungen sind
 Unternehmen mit derselben OPID-Bezeichnung hängen am selben Knoten. Ein Klick hebt die Verbindungen eines Knotens hervor. Ab 26
 Konzernverbindungen stehen die Anteile nur noch am angeklickten Knoten.
 
-Jedes Attribut vom Typ Auswahl, Mehrfachauswahl oder Links bekommt eine eigene Ebene, die sich ein- und ausblenden lässt. Angelegt sind
+Die beiden ersten Attribute vom Typ Mehrfachauswahl, anfangs „Industrie A“ und „Industrie B“, sind gleichrangig und teilen den
+Graphen in zwei Säulen. Unternehmen stehen unter ihrer Säule. Gehört eines zu beiden, steht es in der Mitte, wo sich die Säulen
+überschneiden. Unternehmen ohne Industrie stehen rechts daneben. Ist eine der beiden ausgeblendet, entfällt die Teilung.
+
+Jedes weitere Attribut vom Typ Auswahl, Mehrfachauswahl oder Links bekommt eine eigene Ebene, die sich ein- und ausblenden lässt. Angelegt sind
 zwei Industrie-Attribute mit den Platzhaltern „Industrie A“ und „Industrie B“. Namen und Auswahlwerte legt der Admin unter
 „Attribute verwalten“ fest, sie gelten dann auch im Graphen.
 

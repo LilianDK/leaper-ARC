@@ -1,5 +1,7 @@
 // Graph als Hierarchie: je Stufe eine durchscheinende Ebene, von oben nach unten Industrien, Mütter, Töchter,
 // Enkel und weitere Stufen, OPIDs. Die Verbindungen laufen zwischen den Ebenen.
+// Die beiden ersten Mehrfachauswahlen (Industrie A und B) sind gleichrangig: Sie stehen als zwei Säulen nebeneinander,
+// Unternehmen aus beiden in der Mitte, wo sich die Säulen überschneiden.
 // Unternehmen mit derselben OPID (gleiche Bezeichnung) hängen am selben Knoten.
 import { $, esc, linkHtml } from "./dom.js";
 import { state } from "./state.js";
@@ -7,7 +9,8 @@ import { daughters, label, mothers, percentText } from "./shares.js";
 
 const MANY_SHARES = 25;  // darüber stehen Anteile nur am angeklickten Knoten, sonst überdecken sie sich
 const shown = new Map(); // Attribut-ID -> Ebene ein- oder ausgeblendet, sobald jemand umgeschaltet hat
-let nodes = [], edges = [], layers = [];  // layers: { title, kind, nodes, y, height }, oberste zuerst
+let nodes = [], byKey = new Map(), edges = [], layers = [];  // layers: { title, kind, areas, y, height }, oberste zuerst
+let pillars = null;    // die beiden Attribute der Säulen oder null
 let selected = null;   // Schlüssel des angeklickten Knotens
 let view = { x: 0, y: 0, w: 800, h: 520 };
 
@@ -38,14 +41,17 @@ function build() {
   });
   if ($("graph-shares").checked) edges.push(...state.shares.map((s) => ({ from: `p${s.parent}`, to: `p${s.child}`, share: s })));
   nodes = [...partners, ...values.values()];
+  byKey = new Map(nodes.map((n) => [n.key, n]));
 }
 
+const nodeOf = (key) => byKey.get(key);
+
 const neighbours = (key) => edges.filter((e) => !e.share && (e.from === key || e.to === key))
-  .map((e) => nodes.find((n) => n.key === (e.from === key ? e.to : e.from)));
+  .map((e) => nodeOf(e.from === key ? e.to : e.from));
 
 // ---------- Ebenen ----------
 const ROW = 52;                     // Platz je Knotenreihe auf einer Ebene
-const HEAD = 34, FOOT = 26, GAP = 34;  // Rand oben (Titel) und unten, Abstand zwischen den Ebenen
+const HEAD = 34, FOOT = 26, GAP = 48;  // Rand oben (Titel) und unten, Abstand zwischen den Ebenen
 const SLANT = 0.6;                  // Schräge der Ebenen
 let width = 0;
 
@@ -59,54 +65,95 @@ function depths() {
   return depth;
 }
 
+/** Zwei Säulen gibt es, solange beide Attribute eingeblendet sind und mindestens eines Werte hat. */
+function findPillars() {
+  const two = groupable().filter((a) => a.type === "multi").slice(0, 2);
+  return two.length === 2 && two.every(isShown) && nodes.some((n) => two.includes(n.attribute)) ? two : null;
+}
+
+// Zonen von links nach rechts: 0 nur linke Säule, 1 beide, 2 nur rechte Säule, 3 keine von beiden.
+const ZONES = 4;
+/** Ein Bereich einer Ebene reicht von Zone `from` bis Zone `to`; seine Knoten bleiben darin. */
+const area = (list, from = 0, to = ZONES) => ({ nodes: list, from, to });
+
+function partnerAreas(list) {
+  if (!pillars) return [area(list)];
+  const member = pillars.map((a) => new Set(edges.filter((e) => !e.share && nodeOf(e.from).attribute === a).map((e) => e.to)));
+  const zone = (n) => { const [left, right] = member.map((m) => m.has(n.key)); return left && right ? 1 : left ? 0 : right ? 2 : 3; };
+  return Array.from({ length: ZONES }, (_, i) => area(list.filter((n) => zone(n) === i), i, i + 1));
+}
+
 function buildLayers() {
   const partners = nodes.filter((n) => n.kind === "partner"), grouped = $("graph-shares").checked && state.shares.length > 0;
   const depth = grouped ? depths() : () => 0;
-  const levels = [];
+  const levels = [], of = (a) => nodes.filter((n) => n.attribute === a);
+  pillars = findPillars();
   partners.forEach((n) => (levels[depth(n.id)] ??= []).push(n));
   const title = (i) => (!grouped ? "Unternehmen" : ["Mütter und eigenständige Unternehmen", "Töchter", "Enkel"][i] ?? `Stufe ${i + 1}`);
   layers = [
-    ...groupable().map((a) => ({ title: a.name, kind: "group", nodes: nodes.filter((n) => n.attribute === a) })),
-    ...levels.map((list, i) => ({ title: title(i), kind: "partner", nodes: list })),
-    ...linkAttributes().map((a) => ({ title: a.name, kind: "link", nodes: nodes.filter((n) => n.attribute === a) })),
-  ].filter((l) => l.nodes.length);
+    ...groupable().filter((a) => !pillars?.includes(a)).map((a) => ({ title: a.name, kind: "group", areas: [area(of(a))] })),
+    ...(pillars ? [{ kind: "pillars", areas: [area(of(pillars[0]), 0, 1.5), area(of(pillars[1]), 1.5, 3)] }] : []),
+    ...levels.map((list, i) => ({ title: title(i), kind: "partner", areas: partnerAreas(list) })),
+    ...linkAttributes().map((a) => ({ title: a.name, kind: "link", areas: [area(of(a))] })),
+  ].filter((l) => l.areas.some((r) => r.nodes.length));
 }
 
 // ---------- Anordnung: verbundene Knoten stehen möglichst übereinander. Gleiche Daten ergeben dasselbe Bild. ----------
+const PAD = 20;          // Rand links und rechts in einem Bereich
+const MIN_PILLAR = 220;  // so breit ist eine Säule mindestens, auch wenn sie leer ist
+let zones = [];          // Breite je Zone
+
+/** Waagerechte Lage einer Zonengrenze; 1.5 ist die Mitte der Zone 1 und damit die Grenze zwischen den Säulen. */
+const edgeAt = (z) => zones.reduce((sum, w, i) => sum + w * Math.min(1, Math.max(0, z - i)), 0);
+
+/** Zonen so breit machen, dass jeder Bereich seine Knoten in wenigen Reihen fasst. */
+function sizeZones() {
+  const need = (l, r, most) => (r.nodes.length ? Math.max(Math.min(r.nodes.length, most), Math.ceil(Math.sqrt(r.nodes.length * 2))) * l.cell + 2 * PAD : 0);
+  const all = (from, to, most) => Math.max(0, ...layers.flatMap((l) => l.areas.filter((r) => r.from === from && r.to === to).map((r) => need(l, r, most))));
+  if (!pillars) { zones = [all(0, ZONES, 6), 0, 0, 0]; return; }
+  zones = [0, 1, 2, 3].map((i) => all(i, i + 1, 2));
+  zones[0] = Math.max(zones[0], MIN_PILLAR, all(0, 1.5, 3) - zones[1] / 2);
+  zones[2] = Math.max(zones[2], MIN_PILLAR, all(1.5, 3, 3) - zones[1] / 2);
+  const missing = all(0, ZONES, 6) - edgeAt(ZONES);
+  if (missing > 0) { zones[0] += missing / 2; zones[2] += missing / 2; }
+}
+
 function layout() {
-  const most = Math.max(...layers.map((l) => l.nodes.length));
-  const columns = Math.max(Math.min(most, 6), Math.ceil(Math.sqrt(most * 2)));
   const cell = (n) => (n.kind === "partner" ? short(n.name).length * 6.6 : pillWidth(n)) + 18;
-  for (const l of layers) l.cell = Math.max(130, ...l.nodes.map(cell));
-  width = Math.max(...layers.map((l) => Math.min(columns, l.nodes.length) * l.cell)) + 40;
+  for (const l of layers) l.cell = Math.max(130, ...l.areas.flatMap((r) => r.nodes.map(cell)));
+  sizeZones();
+  width = edgeAt(ZONES);
   let y = 0;
   for (const l of layers) {
-    l.rows = Math.ceil(l.nodes.length / columns);
-    l.height = HEAD + l.rows * ROW + FOOT;
+    for (const r of l.areas) {
+      r.x = edgeAt(r.from);
+      r.width = edgeAt(r.to) - r.x;
+      r.rows = Math.ceil(r.nodes.length / Math.max(1, Math.floor((r.width - 2 * PAD + 0.5) / l.cell)));
+    }
+    l.height = HEAD + Math.max(...l.areas.map((r) => r.rows)) * ROW + FOOT;
     l.y = y;
     y += l.height + GAP;
   }
-  const at = new Map(nodes.map((n) => [n.key, n]));
   const linked = new Map(nodes.map((n) => [n.key, []]));
-  for (const e of edges) { linked.get(e.from).push(at.get(e.to)); linked.get(e.to).push(at.get(e.from)); }
-  const place = (l) => {
-    const used = Math.ceil(l.nodes.length / l.rows), start = (width - used * l.cell) / 2;
-    l.nodes.forEach((n, i) => {
-      const row = i % l.rows, down = HEAD + (row + 0.35) * ROW;
-      n.u = start + (Math.floor(i / l.rows) + 0.5) * l.cell;  // Lage auf der Ebene, ohne Schräge
+  for (const e of edges) { linked.get(e.from).push(nodeOf(e.to)); linked.get(e.to).push(nodeOf(e.from)); }
+  const place = (l, r) => {
+    const used = Math.ceil(r.nodes.length / r.rows), start = r.x + (r.width - used * l.cell) / 2;
+    r.nodes.forEach((n, i) => {
+      const row = i % r.rows, down = HEAD + (row + 0.35) * ROW;
+      n.u = start + (Math.floor(i / r.rows) + 0.5) * l.cell;  // Lage auf der Ebene, ohne Schräge
       n.x = n.u + (l.height - down) * SLANT;
       n.y = l.y + down;
     });
   };
-  layers.forEach(place);
+  for (const l of layers) for (const r of l.areas) place(l, r);
   for (let round = 0; round < 12; round++) {
-    for (const l of round % 2 ? [...layers].reverse() : layers) {
-      for (const n of l.nodes) {
+    for (const l of round % 2 ? [...layers].reverse() : layers) for (const r of l.areas) {
+      for (const n of r.nodes) {
         const near = linked.get(n.key);
         n.want = near.length ? near.reduce((sum, o) => sum + o.u, 0) / near.length : n.u;
       }
-      l.nodes.sort((a, b) => a.want - b.want);
-      place(l);
+      r.nodes.sort((a, b) => a.want - b.want);
+      place(l, r);
     }
   }
 }
@@ -136,33 +183,51 @@ const SHAPES = {
 };
 
 function draw() {
-  const at = new Map(nodes.map((n) => [n.key, n]));
   const touches = (e) => e.from === selected || e.to === selected;
   const near = new Set([selected, ...edges.filter(touches).flatMap((e) => [e.from, e.to])]);
   const dim = (on) => (selected && !on ? " dim" : "");
   const line = (e) => {
-    const a = at.get(e.from), b = at.get(e.to), off = dim(touches(e));
+    const a = nodeOf(e.from), b = nodeOf(e.to), off = dim(touches(e));
     if (!e.share) return `<line class="member${off}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
     const cut = 12 / (Math.hypot(b.x - a.x, b.y - a.y) || 1);  // Pfeilspitze vor dem Kreis enden lassen
     return `<line class="share-line${off}" x1="${a.x}" y1="${a.y}" x2="${b.x - (b.x - a.x) * cut}" y2="${b.y - (b.y - a.y) * cut}" marker-end="url(#arrow)"/>`;
   };
   // Anteile zuletzt zeichnen und näher an der Tochter, dort verdeckt sie kein Name der Mutter
-  const share = (e) => (!e.share || e.share.percent === null || (state.shares.length > MANY_SHARES && !touches(e)) ? "" : `<text class="share-label${dim(touches(e))}" x="${at.get(e.from).x * 0.4 + at.get(e.to).x * 0.6}" y="${at.get(e.from).y * 0.4 + at.get(e.to).y * 0.6 + 4}">${percentText(e.share.percent)}</text>`);
-  const node = (n) => `<g class="${n.kind}${n.key === selected ? " selected" : ""}${dim(near.has(n.key))}" transform="translate(${n.x} ${n.y})"
+  const share = (e) => (!e.share || e.share.percent === null || (state.shares.length > MANY_SHARES && !touches(e)) ? "" : `<text class="share-label${dim(touches(e))}" x="${nodeOf(e.from).x * 0.4 + nodeOf(e.to).x * 0.6}" y="${nodeOf(e.from).y * 0.4 + nodeOf(e.to).y * 0.6 + 4}">${percentText(e.share.percent)}</text>`);
+  const node = (n) => `<g class="${n.kind}${n.attribute && n.attribute === pillars?.[1] ? " second" : ""}${n.key === selected ? " selected" : ""}${dim(near.has(n.key))}" transform="translate(${n.x} ${n.y})"
     data-key="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.name)}"><title>${esc(n.name)}</title>${SHAPES[n.kind](n)}</g>`;
-  const plane = (l) => {
+  const sheet = (l, kind, from, to) => {
     const s = l.height * SLANT;
-    return `<path class="plane ${l.kind}-plane" d="M${s} ${l.y} H${width + s} L${width} ${l.y + l.height} H0 Z"/>
-      <text class="plane-title" x="${s - 12 * SLANT + 6}" y="${l.y + 20}">${esc(l.title)}</text>`;
+    return `<path class="plane ${kind}-plane" d="M${from + s} ${l.y} H${to + s} L${to} ${l.y + l.height} H${from} Z"/>`;
+  };
+  const heading = (l, text, x) => `<text class="plane-title" x="${x + (l.height - 12) * SLANT + 6}" y="${l.y + 20}">${esc(text)}</text>`;
+  const SPLIT = 5;  // halber Spalt zwischen den Säulen auf der Industrie-Ebene
+  const plane = (l) => {
+    if (l.kind === "pillars") {
+      const middle = edgeAt(1.5);
+      return sheet(l, "pillar-a", 0, middle - SPLIT) + sheet(l, "pillar-b", middle + SPLIT, edgeAt(3))
+        + heading(l, pillars[0].name, 0) + heading(l, pillars[1].name, middle + SPLIT);
+    }
+    const base = l.kind === "partner" && pillars  // Säulen laufen durch und überschneiden sich in der Mitte
+      ? sheet(l, "pillar-a", 0, edgeAt(2)) + sheet(l, "pillar-b", edgeAt(1), edgeAt(3)) + (zones[3] ? sheet(l, "partner", edgeAt(3), width) : "")
+      : sheet(l, l.kind, 0, width);
+    return base + heading(l, l.title, 0);
+  };
+  // Beschriftung der Zonen über der obersten Unternehmensebene
+  const zoneTitles = () => {
+    const l = layers.find((x) => x.kind === "partner");
+    if (!pillars) return "";
+    return [[1, "in beiden"], [3, "ohne Zuordnung"]].filter(([i]) => zones[i]).map(([i, text]) =>
+      `<text class="zone-title" x="${edgeAt(i + 0.5) + l.height * SLANT}" y="${l.y - 8}">${text}</text>`).join("");
   };
   // Von unten nach oben zeichnen: Verbindungen liegen über ihrer unteren Ebene und scheinen durch die oberen hindurch
-  const level = new Map(layers.flatMap((l, i) => l.nodes.map((n) => [n.key, i])));
+  const level = new Map(layers.flatMap((l, i) => l.areas.flatMap((r) => r.nodes.map((n) => [n.key, i]))));
   const drawn = layers.map((l, i) => {
     const own = edges.filter((e) => Math.max(level.get(e.from), level.get(e.to)) === i);
-    return plane(l) + own.map(line).join("") + l.nodes.map(node).join("");
+    return plane(l) + own.map(line).join("") + l.areas.flatMap((r) => r.nodes).map(node).join("");
   });
   $("graph").innerHTML = `<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
-    ${drawn.reverse().join("")}${edges.map(share).join("")}`;
+    ${drawn.reverse().join("")}${edges.map(share).join("")}${zoneTitles()}`;
   drawInfo();
 }
 
