@@ -5,7 +5,7 @@
 
 image:
   repository: docker.io/schiggyldk/leaper-arc
-  tag: sha-eb620e2
+  tag: sha-959b65c
 portal:
   url: http://app-portal.app-portal.svc.cluster.local
   publicUrl: /
