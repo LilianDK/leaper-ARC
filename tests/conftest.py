@@ -16,7 +16,7 @@ import storage  # noqa: E402
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     """App mit leerem Datenordner. Die Rolle steht im Header x-test-role statt im Portal."""
-    monkeypatch.setattr(storage, "DB_FILE", tmp_path / "leaper.db")
+    monkeypatch.setattr(storage.base, "DB_FILE", tmp_path / "leaper.db")
 
     async def fake_user(request: Request):
         role = request.headers.get("x-test-role")

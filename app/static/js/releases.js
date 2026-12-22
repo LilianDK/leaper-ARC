@@ -1,6 +1,7 @@
 // Release Notes: Info-Symbol in der Kopfzeile öffnet ein Fenster. Lesen dürfen alle, pflegen nur Admins.
 import { $, esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
+import { dateText, today } from "./format.js";
 
 let info = null;      // { version, build }
 let admin = false;
@@ -9,14 +10,6 @@ let editing = null;   // { id, revision, title, released_on, text }, id = null b
 let deleting = null;  // ID des Eintrags, für den gerade „Löschen?“ gefragt wird
 let error = "";
 let busy = false;
-
-const german = (iso) => iso.split("-").reverse().join(".");
-
-/** Heutiges Datum in der Zeitzone des Browsers als JJJJ-MM-TT. */
-function today() {
-  const d = new Date();
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-}
 
 function form() {
   return `<form class="release-form" data-release-form>
@@ -33,7 +26,7 @@ function entry(r) {
   const actions = !admin || editing ? "" : deleting === r.id
     ? `Löschen? <button class="primary" type="button" data-release="delete" data-id="${r.id}">Ja</button> <button class="ghost" type="button" data-release="keep">Nein</button>`
     : `<button class="link" type="button" data-release="edit" data-id="${r.id}">Bearbeiten</button> <button class="link" type="button" data-release="ask" data-id="${r.id}">Löschen</button>`;
-  return `<article class="release"><header><h3>${esc(r.title)}</h3><time datetime="${r.released_on}">${german(r.released_on)}</time><span class="release-actions">${actions}</span></header>
+  return `<article class="release"><header><h3>${esc(r.title)}</h3><time datetime="${r.released_on}">${dateText(r.released_on)}</time><span class="release-actions">${actions}</span></header>
     <p>${esc(r.text)}</p></article>`;
 }
 

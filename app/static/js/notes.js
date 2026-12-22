@@ -1,6 +1,7 @@
 // Notizen: ein eigenes Fenster mit Zetteln je Geschäftspartner. Datum und Autor setzt das Backend.
 import { $, esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
+import { momentText } from "./format.js";
 import { state } from "./state.js";
 import { label, numberOf } from "./shares.js";
 
@@ -13,9 +14,8 @@ let busy = false;
 let onChange = () => {};
 const drafts = new Map();   // angefangene neue Notizen je Partner, überstehen das Schließen des Fensters
 
-const german = (iso) => new Date(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 /** Autor und Datum. Aus einem früheren Textfeld übernommene Notizen haben beides nicht. */
-const origin = (n) => (n.created_at ? `${n.author} · ${german(n.created_at)}` : "Übernommen, ohne Datum und Autor");
+const origin = (n) => (n.created_at ? `${n.author} · ${momentText(n.created_at)}` : "Übernommen, ohne Datum und Autor");
 const mayChange = (n) => state.me.admin || (n.author !== "" && n.author === state.me.name);
 
 export const notesOf = (id) => state.notes.filter((n) => n.partner_id === id);
@@ -42,7 +42,7 @@ function note(n) {
     : `<button class="link" type="button" data-note="edit" data-id="${n.id}">Bearbeiten</button> <button class="link" type="button" data-note="ask" data-id="${n.id}">Löschen</button>`;
   return `<article class="note">${everywhere ? `<button class="link note-partner" type="button" data-note="goto" data-id="${n.partner_id}">${esc(label(n.partner_id))}</button>` : ""}
     <p>${esc(n.text)}</p>
-    <footer><span>${esc(origin(n))}${n.updated_at ? `<br>geändert von ${esc(n.updated_by)} · ${german(n.updated_at)}` : ""}</span><span>${actions}</span></footer></article>`;
+    <footer><span>${esc(origin(n))}${n.updated_at ? `<br>geändert von ${esc(n.updated_by)} · ${momentText(n.updated_at)}` : ""}</span><span>${actions}</span></footer></article>`;
 }
 
 function render() {

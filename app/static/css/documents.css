@@ -1,0 +1,11 @@
+/* Dokumentenablage.
+   Werte kommen aus theme.css. */
+
+.doc-form { padding-top: 0; border-top: 0; }
+.doc-form [name="url"] { width: auto; flex: 1 1 220px; }
+.expiry { display: inline-block; padding: 0 6px; border: var(--border-width) solid var(--line); border-radius: 3px; font-size: var(--text-xs); white-space: nowrap; color: var(--muted); }
+.expiry.soon { border-color: var(--warn); color: var(--text); }
+.expiry.expired { border-color: var(--expired); color: var(--expired); font-weight: var(--weight-bold); }
+
+
+.path { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); overflow-wrap: anywhere; }

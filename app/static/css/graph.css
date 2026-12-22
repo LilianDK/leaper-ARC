@@ -1,0 +1,43 @@
+/* Graph und sein Filter.
+   Werte kommen aus theme.css. */
+
+.graph-attributes { display: inline-flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.graph-box { background: var(--surface); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); }
+#graph { display: block; width: 100%; height: 74vh; min-height: 420px; touch-action: none; cursor: grab; user-select: none; }
+#graph text { fill: var(--text); font-size: 12px; text-anchor: middle; }
+#graph [data-key] { cursor: pointer; outline: none; }
+#graph .plane { stroke-width: 1.200; fill-opacity: 0.13; stroke-opacity: 0.55; }
+#graph .group-plane { fill: var(--neutral); stroke: var(--neutral); }
+#graph .pillar-a-plane { fill: var(--primary); stroke: var(--primary); }
+#graph .pillar-b-plane { fill: var(--second); stroke: var(--second); }
+#graph .partner-plane { fill: var(--link); stroke: var(--link); fill-opacity: 0.08; }
+#graph .link-plane { fill: var(--muted); stroke: var(--muted); }
+#graph .plane-title { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; }
+#graph .zone-title { fill: var(--muted); font-size: 11px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+#graph text.plane-title { text-anchor: start; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+#graph .group rect { fill: var(--neutral); }
+#graph .group.first rect { fill: var(--primary); }
+#graph .group.second rect { fill: var(--second); }
+#graph .group text { fill: var(--on-primary); font-weight: var(--weight-bold); }
+#graph .link rect { fill: var(--surface-2); stroke: var(--muted); stroke-width: 1.200; }
+#graph .link text { font-family: var(--font-mono); font-size: 11px; }
+#graph .partner circle { fill: var(--surface); stroke: var(--primary); stroke-width: 2.500; }
+#graph .partner text, #graph .share-label { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+#graph [data-key]:focus-visible :is(circle, rect), #graph .selected :is(circle, rect) { stroke: var(--text); stroke-width: 2.500; }
+#graph .member { stroke: var(--graph-line); stroke-width: 1.200; }
+#graph .share-line { stroke: var(--warn); stroke-width: 1.800; stroke-dasharray: 5 3; }
+#graph marker path { fill: var(--warn); }
+#graph .share-label { pointer-events: none; font-size: 11px; font-weight: var(--weight-bold); }
+#graph .dim { opacity: 0.18; }
+.graph-info { margin: 0; padding: 10px 14px; border-top: var(--border-width) solid var(--line); font-size: var(--text-sm); color: var(--muted); }
+.graph-info strong { color: var(--text); }
+
+.graph-info a { color: var(--link); }
+
+/* ---------- Filter nach OPIDs ---------- */
+.link-filter { position: relative; width: 300px; max-width: 100%; }
+.link-filter summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-menu { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; padding: var(--space-2); background: var(--surface); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--panel-shadow); }
+.link-menu .input { width: 100%; }
+.link-options { max-height: 260px; margin-top: var(--space-2); overflow-y: auto; }
+.link-options .share-info { margin-left: auto; }

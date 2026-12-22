@@ -1,0 +1,25 @@
+/* Attributliste (Admin).
+   Werte kommen aus theme.css. */
+
+.attr-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 140px 110px minmax(0, 1.2fr) minmax(0, 0.9fr) 108px;
+  gap: var(--space-2); align-items: center; padding: var(--space-1) 0;
+}
+.attr-row + .attr-row:not(.attr-head) { border-top: var(--border-width) dashed var(--line); padding-top: var(--space-2); }
+.attr-head { border-bottom: var(--border-width) solid var(--line); padding-bottom: 6px; margin-bottom: var(--space-1); }
+.attr-num { padding-right: var(--space-1); text-align: right; font-size: var(--text-sm); color: var(--muted); }
+.attr-required { display: flex; gap: 6px; align-items: center; font-size: var(--text-sm); color: var(--muted); }
+.attr-actions { display: flex; justify-content: flex-end; }
+#attr-add { margin-top: var(--space-2); }
+.removed { margin-top: var(--space-4); font-size: var(--text-sm); color: var(--muted); }
+.removed ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.removed li { display: flex; align-items: center; gap: var(--space-2); padding: 2px 2px 2px var(--space-2); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); }
+.removed button { padding: 2px var(--space-2); font-size: var(--text-sm); }
+@media (max-width: 760px) {
+  .attr-row { grid-template-columns: 24px minmax(0, 1fr) 108px; }
+  .attr-row > .attr-required, .attr-row > .attr-options, .attr-row > .attr-depends { grid-column: 2 / -1; }
+  .attr-row > .attr-actions { grid-column: 3; }
+  .attr-row > select:not(.attr-depends) { grid-column: 2; }
+  .attr-head { display: none; }
+}

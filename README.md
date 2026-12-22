@@ -207,6 +207,17 @@ kubectl -n leaper-arc create secret generic leaper-arc-secrets --from-literal=LA
 Die Daten liegen auf einem PVC, deshalb läuft genau ein Pod. Das PVC bleibt erhalten, wenn die App gelöscht wird. Eine Sicherung
 des PVC richtet der Chart nicht ein.
 
+## Aufbau des Codes
+
+| Ort | Inhalt |
+| --- | --- |
+| `app/main.py` | Start der App, Fehler, Status; Übersicht aller Module im Kopf der Datei |
+| `app/routes/` | Endpunkte der API, je Bereich ein Modul |
+| `app/storage/` | SQLite, je Bereich ein Modul; `migrations.py` stellt ältere Datenstände um |
+| `app/static/js/` | Oberfläche ohne Framework und ohne Build; Einstieg ist `main.js` |
+| `app/static/css/` | Aussehen, je Bereich eine Datei; alle Werte kommen aus `theme.css` |
+| `tests/` | Tests für die API |
+
 ## Aussehen anpassen
 
 Schrift, Abstände, Ecken und Farben stehen in [`app/static/css/theme.css`](app/static/css/theme.css), das Hintergrundmuster in

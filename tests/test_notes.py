@@ -61,7 +61,7 @@ def test_vorhandene_notizen_werden_zettel(client):
     save(client, table(client)["attributes"] + [new])
     long = "Zeile 1\nZeile 2 " + "x" * 1900
     create(client, Name="A", **{"Interne Notizen": long}), create(client, Name="B", **{"Interne Notizen": "kurz"})
-    con = sqlite3.connect(storage.DB_FILE)  # Stand vor 1.6.0
+    con = sqlite3.connect(storage.base.DB_FILE)  # Stand vor 1.6.0
     con.executescript("DROP TABLE notes; DELETE FROM meta WHERE key = 'notes_1_6';")
     con.close()
     storage.init(), storage.init()

@@ -2,6 +2,7 @@
 // Eine Tochter kann mehrere Mütter haben, zusammen höchstens 100 %. Kreise verhindert das Backend.
 import { esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
+import { numberText } from "./format.js";
 import { state } from "./state.js";
 
 let openId = null;   // Partner, dessen Konzernstruktur aufgeklappt ist
@@ -22,8 +23,8 @@ function find(id) {
 }
 export const mothers = (id) => state.shares.filter((s) => s.child === id);
 export const daughters = (id) => state.shares.filter((s) => s.parent === id);
-const number = (n) => n.toLocaleString("de-DE", { useGrouping: false, maximumFractionDigits: 2 });
-export const percentText = (p) => (p === null ? "Anteil unbekannt" : `${number(p)} %`);
+const rounded = (n) => numberText(n, 2);
+export const percentText = (p) => (p === null ? "Anteil unbekannt" : `${rounded(p)} %`);
 
 /** Bezeichnung eines Partners: das erste Textattribut, sonst die ID. */
 export function label(id) {
@@ -62,7 +63,7 @@ const nameButton = (id) => `<button class="link" type="button" data-goto="${id}"
 
 function directLink(s, other) {
   const pair = `data-parent="${s.parent}" data-child="${s.child}"`;
-  const value = s.percent === null ? "" : s.percent.toLocaleString("de-DE", { useGrouping: false, maximumFractionDigits: 15 });
+  const value = s.percent === null ? "" : numberText(s.percent);
   return `<span class="share">${nameButton(other)}
     <span class="share-percent"><input class="input" ${pair} value="${value}" inputmode="decimal" placeholder="?" aria-label="Anteil an ${esc(label(s.child))} in Prozent"> %</span>
     <button class="icon" type="button" data-unlink ${pair} title="Verknüpfung lösen" aria-label="Verknüpfung mit ${esc(label(other))} lösen">✕</button></span>`;
@@ -73,7 +74,7 @@ function tree(id, effective, depth = 0) {
   const items = daughters(id).map((s) => {
     const own = effective === null || s.percent === null ? null : effective * s.percent / 100;
     const line = depth === 0 ? directLink(s, s.child)
-      : `<span class="share">${nameButton(s.child)} <span class="share-info">${percentText(s.percent)}${own === null ? "" : ` · durchgerechnet ${number(own)} %`}</span></span>`;
+      : `<span class="share">${nameButton(s.child)} <span class="share-info">${percentText(s.percent)}${own === null ? "" : ` · durchgerechnet ${rounded(own)} %`}</span></span>`;
     return `<li>${line}${tree(s.child, own, depth + 1)}</li>`;
   });
   return items.length ? `<ul class="tree">${items.join("")}</ul>` : "";
@@ -84,7 +85,7 @@ function motherList(id) {
   if (!list.length) return '<p class="hint">Keine Mutter eingetragen.</p>';
   const sum = list.reduce((n, s) => n + (s.percent ?? 0), 0);
   return `<ul class="tree">${list.map((s) => `<li>${directLink(s, s.parent)}</li>`).join("")}</ul>
-    <p class="hint">Zugeordnet: ${number(sum)} % von 100 %</p>`;
+    <p class="hint">Zugeordnet: ${rounded(sum)} % von 100 %</p>`;
 }
 
 export function panelRow(p, columns) {

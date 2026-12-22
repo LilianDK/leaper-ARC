@@ -5,8 +5,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from urllib.parse import urlsplit
 
-MAX_TEXT = 2000
 DOCUMENT_KINDS = {"nda": "NDA", "cooperation": "Kooperationsvertrag", "other": "Sonstiges"}  # wie in js/documents.js
+MAX_TEXT = 2000
 MAX_LINKS = 50
 MAX_CONTACTS = 50
 EMAIL = re.compile(r"[^\s@<>()\"',;:?]+@[^\s@<>()\"',;:?]+")
@@ -16,11 +16,12 @@ def convert(value, attribute: dict):
     """Wert passend zum Typ des Attributs. None = leer. ValueError, wenn er nicht passt."""
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
-    if attribute["type"] == "links":
+    kind = attribute["type"]
+    if kind == "links":
         return _links(value)
-    if attribute["type"] == "contacts":
+    if kind == "contacts":
         return _contacts(value)
-    if attribute["type"] == "multi":
+    if kind == "multi":
         return _multi(value, attribute["options"])
     if isinstance(value, list) and all(isinstance(v, str) for v in value):
         value = "; ".join(value)  # Mehrfachauswahl wird auf einen anderen Typ umgestellt
@@ -28,7 +29,6 @@ def convert(value, attribute: dict):
             return None
     if isinstance(value, (list, dict)):
         raise ValueError("ungültiger Wert")
-    kind = attribute["type"]
     if kind == "boolean":
         return _boolean(value)
     text = _as_text(value)
@@ -56,18 +56,23 @@ def _multi(value, options: list[str]) -> list[str] | None:
     return [o for o in options if o in chosen] or None
 
 
+def _pairs(items: list, target: str):
+    """(Bezeichnung, Ziel) je Eintrag, ohne Leerraum. Ganz leere Zeilen fallen weg. target: Name des zweiten Felds."""
+    for item in items:
+        if not isinstance(item, dict) or not all(isinstance(item.get(k) or "", str) for k in ("label", target)):
+            raise ValueError("ungültiger Wert")
+        label, value = (item.get("label") or "").strip(), (item.get(target) or "").strip()
+        if label or value:
+            yield label, value
+
+
 def _links(value) -> list[dict] | None:
     """Liste aus {label, url}. Die Bezeichnung ist je Partner eindeutig; fehlt sie, dient das Ende des Links als Name."""
     if not isinstance(value, list):  # Umstellung von Text: mit Semikolon getrennte Links oder Bezeichnungen
         parts = [p.strip() for p in _as_text(value).split(";")]
         value = [{"url": p} if re.match(r"https?://", p, re.I) else {"label": p} for p in parts]
     links = {}
-    for item in value:
-        if not isinstance(item, dict) or not all(isinstance(item.get(k) or "", str) for k in ("label", "url")):
-            raise ValueError("ungültiger Wert")
-        label, url = (item.get("label") or "").strip(), (item.get("url") or "").strip()
-        if not label and not url:
-            continue
+    for label, url in _pairs(value, "url"):
         if url and not is_web_link(url):  # verhindert auch javascript:-Links
             raise ValueError(f"„{url[:60]}“ ist kein Link (https://…)")
         label = label or urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1] or urlsplit(url).netloc
@@ -86,12 +91,7 @@ def _contacts(value) -> list[dict] | None:
     if not isinstance(value, list):  # Umstellung von Text: „Anna Beck (a@b.de); c@d.de“
         value = contacts_from_text(_as_text(value))
     contacts = []
-    for item in value:
-        if not isinstance(item, dict) or not all(isinstance(item.get(k) or "", str) for k in ("label", "email")):
-            raise ValueError("ungültiger Wert")
-        label, email = (item.get("label") or "").strip(), (item.get("email") or "").strip()
-        if not label and not email:
-            continue
+    for label, email in _pairs(value, "email"):
         if email and not EMAIL.fullmatch(email):
             raise ValueError(f"„{email[:60]}“ ist keine E-Mail-Adresse")
         if len(label) > 200 or len(email) > 254:
@@ -137,11 +137,11 @@ def is_web_link(url: str) -> bool:
 def display(value) -> str:
     """Wert als lesbarer Text, für Excel und Fehlermeldungen."""
     if isinstance(value, list):
-        return "; ".join(v if isinstance(v, str) else _pair(v) for v in value)
+        return "; ".join(v if isinstance(v, str) else _pair_text(v) for v in value)
     return str(value)
 
 
-def _pair(item: dict) -> str:
+def _pair_text(item: dict) -> str:
     """„Bezeichnung (Link)“ oder „Name (E-Mail)“, ohne doppelte oder leere Angaben."""
     target = item.get("url") or item.get("email")
     return f"{item['label']} ({target})" if target and target != item["label"] else item["label"]
