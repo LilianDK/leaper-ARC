@@ -13,6 +13,10 @@
 .brand { display: flex; align-items: baseline; gap: 10px; }
 .brand-name { font-size: var(--text-brand); font-weight: var(--weight-brand); letter-spacing: 0.01em; }
 .version { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--topbar-muted); }
+.info-button { align-self: center; display: inline-flex; padding: var(--space-1); border: 0; border-radius: 50%; background: none; color: var(--topbar-muted); }
+.info-button[hidden] { display: none; }
+.info-button:hover { color: var(--topbar-text); }
+.info-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.500; stroke-linecap: round; }
 .topbar button.ghost { color: var(--topbar-text); border-color: rgba(255, 255, 255, 0.25); }
 .topbar button.ghost:hover { background: rgba(255, 255, 255, 0.08); }
 
@@ -46,5 +50,5 @@
 /* ---------- Kleinere Bildschirme ---------- */
 @media (max-width: 640px) {
   :root { --page-padding-x: var(--space-4); --page-padding-y: var(--space-5); --panel-padding-x: var(--space-4); }
-  .version, #user-role { display: none; }
+  #user-role { display: none; }
 }

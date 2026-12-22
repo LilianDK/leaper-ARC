@@ -50,6 +50,21 @@ class DocumentIn(BaseModel):
     valid_until: date | None = None  # None = unbefristet
 
 
+class ReleaseIn(BaseModel):
+    title: str = Field(min_length=1, max_length=100)  # Versionsnummer oder Titel
+    released_on: date
+    text: str = Field(min_length=1, max_length=10_000)
+
+    @field_validator("title", "text", mode="before")
+    @classmethod
+    def strip(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+
+class ReleaseUpdate(ReleaseIn):
+    revision: int  # Stand, auf dem die Änderung beruht
+
+
 class ShareIn(BaseModel):
     percent: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)  # None = Anteil unbekannt
 

@@ -3,6 +3,8 @@ import io
 import pytest
 from openpyxl import load_workbook
 
+import storage
+
 ADMIN, USER = {"x-test-role": "admin"}, {"x-test-role": "user"}
 
 
@@ -53,6 +55,17 @@ def test_partner_pflegen_als_normaler_nutzer(client):
     assert client.delete(url + "?version=2", headers=USER).status_code == 204
     assert client.delete(url + "?version=2", headers=USER).status_code == 404
     assert table(client)["partners"] == []
+
+
+def test_id_eindeutig_und_nie_wieder_vergeben(client):
+    first, second = create(client, Name="A").json(), create(client, Name="A").json()
+    assert (first["number"], second["number"]) == ("leaper-001", "leaper-002")
+    assert create(client, Art="gibt es nicht").status_code == 400  # abgelehnt: verbraucht keine Nummer
+    client.delete(f"/api/partners/{second['id']}?version=1", headers=USER)
+    assert create(client, Name="B").json()["number"] == "leaper-003"
+    storage.init()  # Neustart
+    assert create(client, Name="C").json()["number"] == "leaper-004"
+    assert [p["number"] for p in table(client)["partners"]] == ["leaper-001", "leaper-003", "leaper-004"]
 
 
 def test_pflichtfeld_und_auswahl(client):
@@ -120,8 +133,9 @@ def test_excel_ohne_formeln(client):
     create(client, Name="=1+1", Ort="Köln")
     r = client.get("/api/export", headers=USER)
     ws = load_workbook(io.BytesIO(r.content)).active
-    assert [c.value for c in ws[1]][:2] == ["Name", "Art"]
-    assert ws["A2"].value == "=1+1" and ws["A2"].data_type == "s"
+    assert [c.value for c in ws[1]][:3] == ["ID", "Name", "Art"]
+    assert ws["A2"].value == "leaper-001"
+    assert ws["B2"].value == "=1+1" and ws["B2"].data_type == "s"
 
 
 def test_fremde_seiten_duerfen_nicht_schreiben(client):

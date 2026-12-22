@@ -8,7 +8,7 @@ import { closePanel, groupCell, isOpen, onPanelEvent, panelRow, togglePanel } fr
 
 let editing = null;   // { id, version, values, error, busy }, id = null bei neuem Eintrag
 let deleting = null;  // ID des Eintrags, für den gerade „Löschen?“ gefragt wird
-let sort = { id: null, dir: 1 };
+let sort = { id: null, dir: 1 };  // id: ID des Attributs oder "number"
 
 export const isEditing = () => editing !== null;
 const isEmpty = (v) => v === null || v === undefined || v === "";
@@ -36,7 +36,7 @@ function changed(p) {
 }
 
 // ---------- Zeilen ----------
-const columnCount = () => state.attributes.length + 4;  // plus Konzern, Dokumente, Geändert, Aktionen
+const columnCount = () => state.attributes.length + 5;  // plus ID, Konzern, Dokumente, Geändert, Aktionen
 
 function viewRow(p) {
   const cells = state.attributes.map((a) => `<td>${show(p.values[a.id], a.type)}</td>`).join("");
@@ -48,7 +48,7 @@ function viewRow(p) {
        <button class="ghost" type="button" data-act="keep">Nein</button>`
     : `<button class="secondary" type="button" data-act="edit" data-id="${p.id}" ${off}>Bearbeiten</button>
        <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>`;
-  return `<tr class="${isOpen(p.id) ? "open" : ""}">${cells}<td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`
+  return `<tr class="${isOpen(p.id) ? "open" : ""}"><td class="number">${p.number}</td>${cells}<td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`
     + (isOpen(p.id) ? panelRow(p, columnCount()) : "");
 }
 
@@ -77,7 +77,8 @@ function field(a) {
 function editRow() {
   const cells = state.attributes.map((a) => `<td>${field(a)}</td>`).join("");
   const off = editing.busy ? "disabled" : "";
-  const row = `<tr class="editing">${cells}<td class="group"></td><td class="group"></td><td class="changed"></td><td class="actions">
+  const number = state.partners.find((p) => p.id === editing.id)?.number ?? '<span title="Wird beim Speichern vergeben">neu</span>';
+  const row = `<tr class="editing"><td class="number">${number}</td>${cells}<td class="group"></td><td class="group"></td><td class="changed"></td><td class="actions">
     <button class="primary" type="button" data-act="save" ${off}>Speichern</button>
     <button class="ghost" type="button" data-act="cancel" ${off}>Abbrechen</button></td></tr>`;
   if (!editing.error) return row;
@@ -97,17 +98,19 @@ function compare(a, b, attribute) {
 function visible() {
   const term = $("search").value.trim().toLowerCase();
   const rows = state.partners.filter((p) => p.id === editing?.id || isOpen(p.id) || !term
-    || state.attributes.some((a) => plain(p.values[a.id], a.type).toLowerCase().includes(term)));
+    || p.number.toLowerCase().includes(term) || state.attributes.some((a) => plain(p.values[a.id], a.type).toLowerCase().includes(term)));
+  if (sort.id === "number") return rows.sort((a, b) => sort.dir * (a.id - b.id));
   const by = state.attributes.find((a) => a.id === sort.id);
   return by ? rows.sort((a, b) => compare(a, b, by)) : rows;
 }
 
 export function renderTable() {
   const rows = visible();
-  $("partner-head").innerHTML = `<tr>${state.attributes.map((a) => {
-    const dir = sort.id === a.id ? sort.dir : 0;
-    return `<th aria-sort="${dir ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${a.id}">${esc(a.name)}${a.required ? " *" : ""}${dir ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
-  }).join("")}<th>Konzern</th><th>Dokumente</th><th>Geändert</th><th class="actions"></th></tr>`;
+  const head = (id, title) => {
+    const dir = sort.id === id ? sort.dir : 0;
+    return `<th aria-sort="${dir ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${id}">${title}${dir ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
+  };
+  $("partner-head").innerHTML = `<tr>${head("number", "ID")}${state.attributes.map((a) => head(a.id, `${esc(a.name)}${a.required ? " *" : ""}`)).join("")}<th>Konzern</th><th>Dokumente</th><th>Geändert</th><th class="actions"></th></tr>`;
   $("partner-rows").innerHTML = (editing && editing.id === null ? editRow() : "")
     + rows.map((p) => (p.id === editing?.id ? editRow() : viewRow(p))).join("");
   $("partner-count").textContent = rows.length < state.partners.length ? `${rows.length} von ${state.partners.length}` : state.partners.length;
@@ -236,7 +239,7 @@ export function initTable() {
   $("partner-head").addEventListener("click", (e) => {
     const button = e.target.closest("button[data-sort]");
     if (!button) return;
-    const id = Number(button.dataset.sort);
+    const id = button.dataset.sort === "number" ? "number" : Number(button.dataset.sort);
     sort = { id, dir: sort.id === id ? -sort.dir : 1 };
     renderTable();
   });

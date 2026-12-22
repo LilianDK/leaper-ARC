@@ -1,4 +1,4 @@
-"""Attribute, Geschäftspartner, Beteiligungen und Angaben zu Dokumenten in einer SQLite-Datei im Datenordner.
+"""Attribute, Geschäftspartner, Beteiligungen, Release Notes und Angaben zu Dokumenten in einer SQLite-Datei im Datenordner.
 
 Werte hängen an der ID des Attributs, nicht am Namen: Umbenennen verliert nichts. Entfernte Attribute werden nur
 ausgeblendet, ihre Werte bleiben erhalten und sind nach dem Wiederherstellen wieder da.
@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS shares (
 CREATE TABLE IF NOT EXISTS documents (
   id INTEGER PRIMARY KEY AUTOINCREMENT, partner_id INTEGER NOT NULL, kind TEXT NOT NULL, filename TEXT NOT NULL,
   stored_as TEXT NOT NULL, size INTEGER NOT NULL, valid_until TEXT, uploaded_at TEXT NOT NULL, uploaded_by TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS releases (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, released_on TEXT NOT NULL, text TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 """
 
@@ -176,10 +179,16 @@ def save_attributes(revision: int, wanted: list[dict]) -> dict:
 
 
 # ---------- Geschäftspartner ----------
+def number(partner_id: int) -> str:
+    """Sichtbare ID, z. B. leaper-001. Sie folgt aus dem Primärschlüssel: AUTOINCREMENT vergibt jede Nummer nur einmal,
+    auch nach dem Löschen. Vorhandene Einträge haben sie damit ohne Umstellung."""
+    return f"leaper-{partner_id:03d}"
+
+
 def _partner(row, attributes: list[dict]) -> dict:
     data = json.loads(row["data"])
-    return {"id": row["id"], "version": row["version"], "updated_at": row["updated_at"], "updated_by": row["updated_by"],
-            "values": {a["id"]: data.get(str(a["id"])) for a in attributes}}
+    return {"id": row["id"], "number": number(row["id"]), "version": row["version"], "updated_at": row["updated_at"],
+            "updated_by": row["updated_by"], "values": {a["id"]: data.get(str(a["id"])) for a in attributes}}
 
 
 def load_table() -> dict:
@@ -333,3 +342,38 @@ def delete_document(document_id: int) -> str:
         stored_as = _get_document(con, document_id)["stored_as"]
         con.execute("DELETE FROM documents WHERE id = ?", (document_id,))
         return stored_as
+
+
+# ---------- Release Notes ----------
+def load_releases() -> list[dict]:
+    """Neueste zuerst."""
+    with _db() as con:
+        return [dict(r) for r in con.execute("SELECT * FROM releases ORDER BY released_on DESC, id DESC")]
+
+
+def _check_release(con, release_id: int, revision: int) -> None:
+    row = con.execute("SELECT revision FROM releases WHERE id = ?", (release_id,)).fetchone()
+    if row is None:
+        raise NotFound("Diesen Eintrag gibt es nicht mehr.")
+    if row["revision"] != revision:
+        raise Conflict("Dieser Eintrag wurde inzwischen geändert. Bitte die Seite neu laden.")
+
+
+def create_release(title: str, released_on: str, text: str) -> dict:
+    with _db() as con:
+        cur = con.execute("INSERT INTO releases (title, released_on, text) VALUES (?, ?, ?)", (title, released_on, text))
+        return dict(con.execute("SELECT * FROM releases WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+
+def update_release(release_id: int, revision: int, title: str, released_on: str, text: str) -> dict:
+    with _db() as con:
+        _check_release(con, release_id, revision)
+        con.execute("UPDATE releases SET title = ?, released_on = ?, text = ?, revision = revision + 1 WHERE id = ?",
+                    (title, released_on, text, release_id))
+        return dict(con.execute("SELECT * FROM releases WHERE id = ?", (release_id,)).fetchone())
+
+
+def delete_release(release_id: int, revision: int) -> None:
+    with _db() as con:
+        _check_release(con, release_id, revision)
+        con.execute("DELETE FROM releases WHERE id = ?", (release_id,))

@@ -39,18 +39,19 @@ def _head(ws, col: int, title: str) -> None:
 def _label(partner: dict, attributes: list[dict]) -> str:
     """Bezeichnung eines Partners: das erste Textattribut, wie in der Oberfläche (js/shares.js)."""
     first = next((a for a in attributes if a["type"] == "text"), None)
-    return (first and partner["values"][first["id"]]) or f"Nr. {partner['id']}"
+    return (first and partner["values"][first["id"]]) or partner["number"]
 
 
 def _shares_sheet(ws, attributes: list[dict], partners: list[dict], shares: list[dict]) -> None:
-    labels = {p["id"]: _label(p, attributes) for p in partners}
-    for col, (title, width) in enumerate([("Mutter", 40), ("Tochter", 40), ("Anteil in %", 14)], 1):
+    names = {p["id"]: (p["number"], _label(p, attributes)) for p in partners}
+    columns = [("Mutter-ID", 12), ("Mutter", 40), ("Tochter-ID", 12), ("Tochter", 40), ("Anteil in %", 14)]
+    for col, (title, width) in enumerate(columns, 1):
         _head(ws, col, title)
         ws.column_dimensions[get_column_letter(col)].width = width
     for row, s in enumerate(shares, 2):
-        _write(ws.cell(row, 1), labels[s["parent"]], "text")
-        _write(ws.cell(row, 2), labels[s["child"]], "text")
-        _write(ws.cell(row, 3), s["percent"], "number")
+        for col, text in enumerate(names[s["parent"]] + names[s["child"]], 1):
+            _write(ws.cell(row, col), text, "text")
+        _write(ws.cell(row, 5), s["percent"], "number")
     ws.freeze_panes = "A2"
 
 
@@ -58,7 +59,11 @@ def build_workbook(attributes: list[dict], partners: list[dict], shares: list[di
     wb = Workbook()
     ws = wb.active
     ws.title = "Geschäftspartner"
-    for col, a in enumerate(attributes, 1):
+    _head(ws, 1, "ID")
+    ws.column_dimensions["A"].width = 12
+    for row, p in enumerate(partners, 2):
+        _write(ws.cell(row, 1), p["number"], "text")
+    for col, a in enumerate(attributes, 2):
         _head(ws, col, a["name"])
         width = len(a["name"])
         for row, p in enumerate(partners, 2):
@@ -66,9 +71,8 @@ def build_workbook(attributes: list[dict], partners: list[dict], shares: list[di
             _write(ws.cell(row, col), value, a["type"])
             width = max(width, len(str(value or "")))
         ws.column_dimensions[get_column_letter(col)].width = min(max(12, width + 2), 60)
-    ws.freeze_panes = "B2"
-    if attributes:
-        ws.auto_filter.ref = ws.dimensions
+    ws.freeze_panes = "C2"
+    ws.auto_filter.ref = ws.dimensions
     _shares_sheet(wb.create_sheet("Beteiligungen"), attributes, partners, shares)
     buf = io.BytesIO()
     wb.save(buf)

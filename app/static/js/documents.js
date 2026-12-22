@@ -2,7 +2,7 @@
 import { $, esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
 import { state } from "./state.js";
-import { label } from "./shares.js";
+import { label, numberOf, partnerOptions } from "./shares.js";
 
 const KINDS = { nda: "NDA", cooperation: "Kooperationsvertrag", other: "Sonstiges" };
 const WARN_DAYS = 90;  // so viele Tage vor dem Ablauf wird gewarnt
@@ -47,7 +47,7 @@ function row(d) {
     ? `Endgültig löschen? <button class="primary" type="button" data-delete="${d.id}">Ja</button> <button class="ghost" type="button" data-keep>Nein</button>`
     : `<button class="ghost" type="button" data-ask="${d.id}">Löschen</button>`;
   return `<tr>
-    <td>${esc(label(d.partner_id))}</td>
+    <td title="${numberOf(d.partner_id)}">${esc(label(d.partner_id))}</td>
     <td><select class="input" data-doc="${d.id}" data-k="kind" aria-label="Art von ${esc(d.filename)}">${kinds}</select></td>
     <td><a href="api/documents/${d.id}/file" target="_blank" rel="noopener">${esc(d.filename)}</a> <span class="share-info">${size(d.size)}</span></td>
     <td><input class="input" type="date" data-doc="${d.id}" data-k="valid_until" value="${d.valid_until ?? ""}" aria-label="Ablaufdatum von ${esc(d.filename)}"></td>
@@ -58,10 +58,10 @@ function row(d) {
 
 export function renderDocuments() {
   if (!state.partners.some((p) => p.id === filter)) filter = null;
-  const options = state.partners.map((p) => [label(p.id), p.id]).sort((a, b) => a[0].localeCompare(b[0], "de"))
-    .map(([name, id]) => `<option value="${id}" ${id === filter ? "selected" : ""}>${esc(name)}</option>`).join("");
+  const options = partnerOptions(state.partners);
   $("doc-filter").innerHTML = `<option value="">Alle Geschäftspartner</option>${options}`;
   $("doc-partner").innerHTML = `<option value="">Geschäftspartner wählen</option>${options}`;
+  $("doc-filter").value = $("doc-partner").value = filter ?? "";
   const rows = state.documents.filter((d) => filter === null || d.partner_id === filter).sort(byExpiry);
   $("doc-rows").innerHTML = rows.map(row).join("");
   $("doc-table").hidden = !rows.length;
