@@ -6,8 +6,8 @@ export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-/** Base64 aus der API in Bytes umwandeln. */
-export const base64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+/** Eintrag eines Link-Attributs. Das Backend lässt nur http- und https-Links zu. */
+export const linkHtml = ({ label, url }) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label));
 
 /** Fehlermeldung in einem Meldungsfeld anzeigen. */
 export const errorHtml = (text) => `<span class="status-err">${esc(text)}</span>`;

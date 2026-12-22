@@ -33,6 +33,12 @@ export const api = {
   createPartner: (values) => request("api/partners", json("POST", { values })),
   updatePartner: (id, version, values) => request(`api/partners/${id}`, json("PUT", { version, values })),
   deletePartner: (id, version) => request(`api/partners/${id}?version=${version}`, { method: "DELETE" }),
+  saveShare: (parent, child, percent) => request(`api/shares/${parent}/${child}`, json("PUT", { percent })),
+  deleteShare: (parent, child) => request(`api/shares/${parent}/${child}`, { method: "DELETE" }),
+
+  uploadDocument: (form) => request("api/documents", { method: "POST", body: form }),
+  updateDocument: (id, kind, valid_until) => request(`api/documents/${id}`, json("PUT", { kind, valid_until })),
+  deleteDocument: (id) => request(`api/documents/${id}`, { method: "DELETE" }),
 
   async exportExcel() {
     const r = await send("api/export");

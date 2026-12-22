@@ -2,26 +2,28 @@
 
 Aufbau:
   portal.py       Anmeldung und Rolle aus app-portal
-  storage.py      Attribute und Geschäftspartner speichern (SQLite)
+  storage.py      Attribute, Geschäftspartner und Beteiligungen speichern (SQLite)
   value_types.py  Werte je Attributtyp prüfen
+  documents.py    Dateien der Dokumentenablage
   excel.py        Excel-Datei bauen
   tracing.py      optionales Langfuse-Tracing
   static/         Oberfläche (Aussehen: static/css/theme.css)
 """
 import os
 from contextlib import asynccontextmanager, contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import config
+import documents
 import storage
 import tracing
 from excel import build_workbook
-from models import AttributesIn, PartnerIn, PartnerUpdate
+from models import AttributesIn, DocumentIn, DocumentKind, PartnerIn, PartnerUpdate, ShareIn
 from portal import User, admin_user, current_user
 
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
@@ -123,11 +125,60 @@ def delete_partner(partner_id: int, version: int, user: User = Depends(current_u
         storage.delete_partner(partner_id, version)
 
 
+# ---------- Beteiligungen (alle angemeldeten Nutzer) ----------
+@app.put("/api/shares/{parent}/{child}")
+def put_share(parent: int, child: int, body: ShareIn, user: User = Depends(current_user)):
+    with traced("save-share", user, content=body.model_dump(), parent_id=parent, child_id=child):
+        return storage.save_share(parent, child, body.percent)
+
+
+@app.delete("/api/shares/{parent}/{child}")
+def delete_share(parent: int, child: int, user: User = Depends(current_user)):
+    with traced("delete-share", user, parent_id=parent, child_id=child):
+        return storage.delete_share(parent, child)
+
+
+# ---------- Dokumente (alle angemeldeten Nutzer) ----------
+@app.post("/api/documents", status_code=201)
+def post_document(partner_id: int = Form(), kind: DocumentKind = Form(), valid_until: date | None = Form(None),
+                  file: UploadFile = File(), user: User = Depends(current_user)):
+    content = file.file.read(documents.MAX_BYTES + 1)
+    if len(content) > documents.MAX_BYTES:
+        raise HTTPException(413, f"Datei größer als {config.MAX_UPLOAD_MB} MB.")
+    # Der Inhalt der Datei geht nie an Langfuse, der Dateiname nur mit LANGFUSE_LOG_CONTENT=true
+    with traced("upload-document", user, content={"filename": file.filename}, partner_id=partner_id, kind=kind,
+                bytes=len(content)):
+        return documents.save(partner_id, kind, valid_until and valid_until.isoformat(), file.filename or "", content,
+                              user.name)
+
+
+@app.put("/api/documents/{document_id}")
+def put_document(document_id: int, body: DocumentIn, user: User = Depends(current_user)):
+    with traced("update-document", user, document_id=document_id, kind=body.kind):
+        return storage.update_document(document_id, body.kind, body.valid_until and body.valid_until.isoformat())
+
+
+@app.get("/api/documents/{document_id}/file")
+def get_document_file(document_id: int, user: User = Depends(current_user)):
+    with traced("open-document", user, document_id=document_id):
+        path, filename, media_type = documents.open_file(document_id)
+    return FileResponse(path, media_type=media_type, filename=filename,
+                        content_disposition_type="inline" if media_type == "application/pdf" else "attachment",
+                        headers={"X-Content-Type-Options": "nosniff"})
+
+
+@app.delete("/api/documents/{document_id}", status_code=204)
+def delete_document(document_id: int, user: User = Depends(current_user)):
+    with traced("delete-document", user, document_id=document_id):
+        documents.delete(document_id)
+
+
+# ---------- Excel ----------
 @app.get("/api/export")
 def export(user: User = Depends(current_user)):
     with traced("export-excel", user) as span:
         table = storage.load_table()
-        content = build_workbook(table["attributes"], table["partners"])
+        content = build_workbook(table["attributes"], table["partners"], table["shares"])
         span.update(output={"partners": len(table["partners"])})
     filename = f"geschaeftspartner_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
     return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

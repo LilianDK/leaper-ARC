@@ -70,7 +70,7 @@
 .table-wrap { overflow-x: auto; background: var(--surface); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); }
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-md); }
 th, td { padding: var(--table-cell-padding); text-align: left; vertical-align: top; border-bottom: var(--border-width) solid var(--line); }
-td { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 110px; }
+td { white-space: pre-wrap; overflow-wrap: break-word; min-width: 110px; max-width: 360px; }
 th {
   background: var(--surface-2); white-space: nowrap;
   font-family: var(--font-mono); font-size: var(--text-xs); font-weight: var(--weight-bold);
@@ -91,6 +91,78 @@ th.actions { background: var(--surface-2); }
 td.actions button { padding: var(--space-1) 10px; font-size: var(--text-sm); }
 .row-error td { white-space: normal; font-size: var(--text-sm); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* ---------- Konzernstruktur ---------- */
+button.link { padding: 0; border: 0; background: none; color: var(--link); text-align: left; font-size: inherit; }
+button.link:hover:not(:disabled) { text-decoration: underline; }
+td.group { min-width: 170px; font-size: var(--text-sm); }
+tr.open td { border-bottom-color: transparent; }
+tr.open td:first-child, tr.panel-row td { box-shadow: inset var(--accent-bar) 0 0 var(--primary); }
+tbody tr.panel-row, tbody tr.panel-row:hover { background: var(--surface-2); }
+.group-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-2) var(--space-7); padding: var(--space-2) var(--space-2) 0; white-space: normal; }
+.group-panel h2 { margin: 0 0 var(--space-2); font-weight: var(--weight-bold); }
+.group-panel .share-form, .group-panel .msg { grid-column: 1 / -1; }
+.tree { margin: 0; padding: 0; list-style: none; }
+.tree .tree { margin-left: 10px; padding-left: var(--space-4); border-left: var(--border-width) solid var(--line); }
+.share { display: flex; align-items: center; gap: var(--space-2); min-height: 34px; }
+.share-info { white-space: nowrap; font-size: var(--text-sm); color: var(--muted); }
+.share-percent { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted); }
+.share-percent .input { width: 76px; text-align: right; background: var(--input); }
+.share-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-top: var(--space-3); border-top: var(--border-width) solid var(--line); }
+.share-form select { width: auto; max-width: 100%; }
+
+/* ---------- Umschalter Tabelle / Graph / Dokumente ---------- */
+.tabs { scroll-margin-top: calc(var(--topbar-height) + var(--space-3)); display: flex; gap: var(--space-1); margin-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--line); }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; color: var(--muted); }
+.tabs button:hover { color: var(--primary); }
+.tabs button[aria-pressed="true"] { color: var(--text); font-weight: var(--weight-bold); border-bottom-color: var(--primary); }
+.badge.due { background: var(--expired); color: var(--on-expired); }
+
+/* ---------- Mehrfachauswahl und Links in der Zeile ---------- */
+tr.panel-row td { max-width: none; }
+.multi summary { cursor: pointer; }
+.multi label { display: flex; gap: var(--space-2); align-items: baseline; padding: 2px var(--space-1); font-size: var(--text-sm); }
+.link-edit { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(130px, 1.6fr) auto; gap: var(--space-1); margin-bottom: var(--space-1); }
+.table-wrap td a, .graph-info a { color: var(--link); }
+
+/* ---------- Graph ---------- */
+.graph-option { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--muted); }
+.graph-option .input { width: auto; }
+.graph-attributes { display: inline-flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.graph-box { background: var(--surface); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); }
+#graph { display: block; width: 100%; height: 74vh; min-height: 420px; touch-action: none; cursor: grab; user-select: none; }
+#graph text { fill: var(--text); font-size: 12px; text-anchor: middle; }
+#graph [data-key] { cursor: pointer; outline: none; }
+#graph .plane { stroke-width: 1.200; fill-opacity: 0.13; stroke-opacity: 0.55; }
+#graph :is(.group-plane, .pillar-a-plane) { fill: var(--primary); stroke: var(--primary); }
+#graph .pillar-b-plane { fill: var(--second); stroke: var(--second); }
+#graph .partner-plane { fill: var(--link); stroke: var(--link); fill-opacity: 0.08; }
+#graph .link-plane { fill: var(--muted); stroke: var(--muted); }
+#graph .plane-title { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; }
+#graph .zone-title { fill: var(--muted); font-size: 11px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+#graph text.plane-title { text-anchor: start; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+#graph .group rect { fill: var(--primary); }
+#graph .group.second rect { fill: var(--second); }
+#graph .group text { fill: var(--on-primary); font-weight: var(--weight-bold); }
+#graph .link rect { fill: var(--surface-2); stroke: var(--muted); stroke-width: 1.200; }
+#graph .link text { font-family: var(--font-mono); font-size: 11px; }
+#graph .partner circle { fill: var(--surface); stroke: var(--primary); stroke-width: 2.500; }
+#graph .partner text, #graph .share-label { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+#graph [data-key]:focus-visible :is(circle, rect), #graph .selected :is(circle, rect) { stroke: var(--text); stroke-width: 2.500; }
+#graph .member { stroke: var(--graph-line); stroke-width: 1.200; }
+#graph .share-line { stroke: var(--warn); stroke-width: 1.800; stroke-dasharray: 5 3; }
+#graph marker path { fill: var(--warn); }
+#graph .share-label { pointer-events: none; font-size: 11px; font-weight: var(--weight-bold); }
+#graph .dim { opacity: 0.18; }
+.graph-info { margin: 0; padding: 10px 14px; border-top: var(--border-width) solid var(--line); font-size: var(--text-sm); color: var(--muted); }
+.graph-info strong { color: var(--text); }
+
+/* ---------- Dokumente ---------- */
+.doc-form { padding-top: 0; border-top: 0; }
+.doc-form input[type="file"] { width: auto; flex: 1 1 220px; }
+.expiry { display: inline-block; padding: 0 6px; border: var(--border-width) solid var(--line); border-radius: 3px; font-size: var(--text-xs); white-space: nowrap; color: var(--muted); }
+.expiry.soon { border-color: var(--warn); color: var(--text); }
+.expiry.expired { border-color: var(--expired); color: var(--expired); font-weight: var(--weight-bold); }
+
 /* Auf dem Handy würde die feste Spalte die Tabelle verdecken */
 @media (max-width: 760px) {
   th.actions, td.actions, tbody tr.editing td.actions { position: static; }

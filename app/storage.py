@@ -1,4 +1,4 @@
-"""Attribute und Geschäftspartner in einer SQLite-Datei im Datenordner.
+"""Attribute, Geschäftspartner, Beteiligungen und Angaben zu Dokumenten in einer SQLite-Datei im Datenordner.
 
 Werte hängen an der ID des Attributs, nicht am Namen: Umbenennen verliert nichts. Entfernte Attribute werden nur
 ausgeblendet, ihre Werte bleiben erhalten und sind nach dem Wiederherstellen wieder da.
@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import config
-from value_types import as_date, convert
+from value_types import as_date, convert, display
 
 DB_FILE = Path(config.DATA_DIR) / "leaper.db"
 
@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS attributes (
 CREATE TABLE IF NOT EXISTS partners (
   id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL, updated_by TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS shares (
+  parent INTEGER NOT NULL, child INTEGER NOT NULL, percent REAL, PRIMARY KEY (parent, child));
+CREATE TABLE IF NOT EXISTS documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, partner_id INTEGER NOT NULL, kind TEXT NOT NULL, filename TEXT NOT NULL,
+  stored_as TEXT NOT NULL, size INTEGER NOT NULL, valid_until TEXT, uploaded_at TEXT NOT NULL, uploaded_by TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 """
 
@@ -31,6 +36,14 @@ DEFAULT_ATTRIBUTES = [
     ("E-Mail", "text", False, []),
     ("Telefon", "text", False, []),
     ("Ort", "text", False, []),
+]
+# Seit 1.1.0. Kommen auch in vorhandene Installationen, aber nur einmal: Danach entscheidet der Admin.
+INDUSTRIES = ["Automobil", "Energie", "Finanzen", "Gesundheit", "Handel", "IT und Telekommunikation", "Logistik",
+              "Maschinenbau", "Öffentlicher Sektor"]
+ATTRIBUTES_1_1 = [
+    ("Industrie A", "multi", False, INDUSTRIES),  # Platzhalternamen, der Admin benennt beide um
+    ("Industrie B", "multi", False, INDUSTRIES),
+    ("OPID", "links", False, []),
 ]
 
 
@@ -69,11 +82,19 @@ def init() -> None:
     con.executescript(SCHEMA)
     con.close()
     with _db() as con:
-        if con.execute("SELECT 1 FROM meta WHERE key = 'revision'").fetchone():
-            return
-        con.execute("INSERT INTO meta VALUES ('revision', 1)")
-        for position, (name, kind, required, options) in enumerate(DEFAULT_ATTRIBUTES):
+        if con.execute("INSERT OR IGNORE INTO meta VALUES ('revision', 1)").rowcount:
+            _add_defaults(con, DEFAULT_ATTRIBUTES)
+        if con.execute("INSERT OR IGNORE INTO meta VALUES ('attributes_1_1', 1)").rowcount:
+            _add_defaults(con, ATTRIBUTES_1_1)
+
+
+def _add_defaults(con, defaults: list[tuple]) -> None:
+    existing = _attributes(con)
+    names = {a["name"].casefold() for a in existing}
+    for position, (name, kind, required, options) in enumerate(defaults, len(existing)):
+        if name.casefold() not in names:
             _insert_attribute(con, {"name": name, "type": kind, "required": required, "options": options}, position)
+    con.execute("UPDATE meta SET value = value + 1 WHERE key = 'revision'")
 
 
 # ---------- Attribute ----------
@@ -115,7 +136,7 @@ def _convert_existing(con, attribute: dict, old_type: str) -> None:
         try:
             data[key] = convert(value, attribute)
         except ValueError:
-            failed.append(str(value))
+            failed.append(display(value))
             continue
         con.execute("UPDATE partners SET data = ?, version = version + 1 WHERE id = ?",
                     (json.dumps(data, ensure_ascii=False), row["id"]))
@@ -166,7 +187,8 @@ def load_table() -> dict:
     with _db() as con:
         schema = _schema(con)
         rows = con.execute("SELECT * FROM partners ORDER BY id").fetchall()
-        return {**schema, "partners": [_partner(r, schema["attributes"]) for r in rows]}
+        return {**schema, "partners": [_partner(r, schema["attributes"]) for r in rows], "shares": _shares(con),
+                "documents": [_document(r) for r in con.execute("SELECT * FROM documents ORDER BY id")]}
 
 
 def _merge(attributes: list[dict], data: dict, values: dict) -> dict:
@@ -227,4 +249,87 @@ def update_partner(partner_id: int, version: int, values: dict, user: str) -> di
 def delete_partner(partner_id: int, version: int) -> None:
     with _db() as con:
         _check_version(_get(con, partner_id), version)
+        if con.execute("SELECT 1 FROM documents WHERE partner_id = ?", (partner_id,)).fetchone():
+            raise Invalid("Zu diesem Geschäftspartner sind Dokumente hinterlegt. Bitte zuerst die Dokumente löschen.")
         con.execute("DELETE FROM partners WHERE id = ?", (partner_id,))
+        con.execute("DELETE FROM shares WHERE parent = ? OR child = ?", (partner_id, partner_id))
+
+
+# ---------- Beteiligungen (Mutter -> Tochter) ----------
+def _shares(con) -> list[dict]:
+    return [dict(r) for r in con.execute("SELECT parent, child, percent FROM shares ORDER BY parent, child")]
+
+
+def _owns(con, parent: int, child: int) -> bool:
+    """Hält parent direkt oder über mehrere Ebenen Anteile an child?"""
+    return con.execute("""
+        WITH RECURSIVE below(id) AS (SELECT child FROM shares WHERE parent = ?
+                                     UNION SELECT s.child FROM shares s JOIN below b ON s.parent = b.id)
+        SELECT 1 FROM below WHERE id = ?""", (parent, child)).fetchone() is not None
+
+
+def save_share(parent: int, child: int, percent: float | None) -> list[dict]:
+    """Beteiligung anlegen oder den Anteil ändern. percent = None: Anteil unbekannt."""
+    if parent == child:
+        raise Invalid("Ein Geschäftspartner kann nicht seine eigene Tochter sein.")
+    with _db() as con:
+        _get(con, parent), _get(con, child)
+        if _owns(con, child, parent):
+            raise Invalid("Das ergäbe einen Kreis: Die Tochter ist bereits direkt oder indirekt Mutter.")
+        others = con.execute("SELECT COALESCE(SUM(percent), 0) FROM shares WHERE child = ? AND parent != ?",
+                             (child, parent)).fetchone()[0]
+        if round(others + (percent or 0), 4) > 100:
+            free = f"{round(100 - others, 4):g}".replace(".", ",")
+            raise Invalid(f"Zusammen wären das mehr als 100 %. Frei sind noch {free} %.")
+        con.execute("INSERT INTO shares VALUES (?, ?, ?) ON CONFLICT (parent, child) DO UPDATE SET percent = excluded.percent",
+                    (parent, child, percent))
+        return _shares(con)
+
+
+def delete_share(parent: int, child: int) -> list[dict]:
+    with _db() as con:
+        con.execute("DELETE FROM shares WHERE parent = ? AND child = ?", (parent, child))
+        return _shares(con)
+
+
+# ---------- Dokumente (die Dateien selbst liegen in documents.py) ----------
+def _document(row) -> dict:
+    return {k: row[k] for k in ("id", "partner_id", "kind", "filename", "size", "valid_until", "uploaded_at", "uploaded_by")}
+
+
+def _get_document(con, document_id: int):
+    row = con.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
+    if row is None:
+        raise NotFound("Dieses Dokument gibt es nicht mehr.")
+    return row
+
+
+def add_document(partner_id: int, kind: str, filename: str, stored_as: str, size: int, valid_until: str | None,
+                 user: str) -> dict:
+    with _db() as con:
+        _get(con, partner_id)
+        cur = con.execute("INSERT INTO documents (partner_id, kind, filename, stored_as, size, valid_until, uploaded_at, "
+                          "uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                          (partner_id, kind, filename, stored_as, size, valid_until, _now(), user))
+        return _document(_get_document(con, cur.lastrowid))
+
+
+def update_document(document_id: int, kind: str, valid_until: str | None) -> dict:
+    with _db() as con:
+        _get_document(con, document_id)
+        con.execute("UPDATE documents SET kind = ?, valid_until = ? WHERE id = ?", (kind, valid_until, document_id))
+        return _document(_get_document(con, document_id))
+
+
+def document_file(document_id: int) -> tuple[str, str]:
+    """(Name auf der Platte, ursprünglicher Dateiname)"""
+    with _db() as con:
+        row = _get_document(con, document_id)
+        return row["stored_as"], row["filename"]
+
+
+def delete_document(document_id: int) -> str:
+    with _db() as con:
+        stored_as = _get_document(con, document_id)["stored_as"]
+        con.execute("DELETE FROM documents WHERE id = ?", (document_id,))
+        return stored_as

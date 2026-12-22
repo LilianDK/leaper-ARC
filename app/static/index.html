@@ -43,7 +43,7 @@
 <main class="layout">
   <div class="page-head">
     <h1>Geschäftspartner</h1>
-    <p class="lead">Hier pflegen Sie die Geschäftspartner. Welche Angaben es zu einem Partner gibt, legt ein Admin fest.</p>
+    <p class="lead">Hier pflegen Sie die Geschäftspartner, ihre Konzernverbindungen und die hinterlegten Verträge. Welche Angaben es zu einem Partner gibt, legt ein Admin fest.</p>
   </div>
 
   <div id="notice" class="notice" role="status">Wird geladen …</div>
@@ -69,6 +69,13 @@
   </div>
 
   <div id="partners" class="panel" hidden>
+    <div class="tabs">
+      <button id="tab-table" type="button" aria-pressed="true">Tabelle</button>
+      <button id="tab-graph" type="button" aria-pressed="false">Graph</button>
+      <button id="tab-documents" type="button" aria-pressed="false">Dokumente <span id="doc-due" class="badge due" hidden></span></button>
+    </div>
+
+    <div id="view-table">
     <div class="results-head">
       <div class="count"><strong id="partner-count">0</strong> Geschäftspartner</div>
       <span class="spacer"></span>
@@ -83,6 +90,48 @@
       </table>
     </div>
     <p id="empty" class="hint" hidden></p>
+    </div>
+
+    <div id="view-graph" hidden>
+      <div class="results-head">
+        <span class="label">Ebenen</span>
+        <label class="graph-option"><input id="graph-shares" type="checkbox" checked> Konzern</label>
+        <span id="graph-attributes" class="graph-attributes"></span>
+        <span class="spacer"></span>
+        <button id="graph-out" class="secondary" type="button" aria-label="Verkleinern">−</button>
+        <button id="graph-in" class="secondary" type="button" aria-label="Vergrößern">+</button>
+        <button id="graph-fit" class="secondary" type="button">Einpassen</button>
+      </div>
+      <p id="graph-hint" class="hint" hidden>Für eine Industrie-Ebene fehlt ein Attribut vom Typ Auswahl oder Mehrfachauswahl. Ein Admin kann es anlegen.</p>
+      <p id="graph-empty" class="hint" hidden>Noch keine Geschäftspartner.</p>
+      <div id="graph-box" class="graph-box">
+        <svg id="graph" role="group" aria-label="Graph der Geschäftspartner"></svg>
+        <p id="graph-info" class="graph-info" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div id="view-documents" hidden>
+      <form id="doc-form" class="share-form doc-form">
+        <select id="doc-partner" class="input" name="partner_id" required aria-label="Geschäftspartner"></select>
+        <select id="doc-kind" class="input" name="kind" aria-label="Art des Dokuments"></select>
+        <input class="input" type="file" name="file" required accept=".pdf,.docx" aria-label="PDF- oder Word-Datei">
+        <label class="graph-option">Gültig bis <input class="input" type="date" name="valid_until" title="Leer lassen, wenn unbefristet"></label>
+        <button class="primary" type="submit">Hochladen</button>
+      </form>
+      <div id="doc-msg" class="msg" role="alert"></div>
+      <div class="results-head">
+        <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
+        <span class="spacer"></span>
+        <select id="doc-filter" class="input search" aria-label="Nach Geschäftspartner filtern"></select>
+      </div>
+      <div id="doc-table" class="table-wrap">
+        <table>
+          <thead><tr><th>Geschäftspartner</th><th>Art</th><th>Datei</th><th>Gültig bis</th><th>Status</th><th>Hochgeladen</th><th class="actions"></th></tr></thead>
+          <tbody id="doc-rows"></tbody>
+        </table>
+      </div>
+      <p id="doc-empty" class="hint">Noch keine Dokumente.</p>
+    </div>
   </div>
 </main>
 

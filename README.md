@@ -8,13 +8,14 @@ es gibt, legen Admins in der Oberfläche fest. Aussehen und Technik folgen
 
 ```
 Browser ──► leaper-ARC (FastAPI) ──► app-portal  /api/me   Wer ist angemeldet, welche Rolle?
-                  ├── SQLite-Datei im Datenordner          Attribute und Geschäftspartner
+                  ├── SQLite-Datei im Datenordner          Attribute, Partner, Beteiligungen
+                  ├── Ordner documents/                    Dateien der Dokumentenablage
                   └── Langfuse (optional)                  ein Trace je Änderung
 ```
 
 ## Rollen
 
-| Rolle in app-portal | Tabelle sehen, Partner anlegen, ändern, löschen, Excel | Attribute verwalten |
+| Rolle in app-portal | Partner, Konzern, Dokumente und Graph sehen und pflegen, Excel | Attribute verwalten |
 |---|---|---|
 | `admin` | ja | ja |
 | `user` (z. B. der Nutzer „test“) | ja | nein |
@@ -29,14 +30,54 @@ Läuft die App unter einem Unterpfad, muss der Proxy ihn wie bei quackflow entfe
 
 ## Attribute
 
-Typen: Text, Zahl, Datum, Ja/Nein und Auswahl, jeweils auch als Pflichtfeld.
+Typen: Text, Zahl, Datum, Ja/Nein, Auswahl, Mehrfachauswahl und Links, jeweils auch als Pflichtfeld.
+
+„Links“ nimmt je Partner beliebig viele Einträge aus Bezeichnung und Adresse auf, so wie das vorhandene Attribut **OPID**.
+Fehlt die Bezeichnung, wird das Ende des Links verwendet.
 
 - **Umbenennen und Sortieren** ändert keine Werte.
 - **Entfernen** blendet das Attribut aus. Die Werte bleiben gespeichert, „Wiederherstellen“ holt beides zurück.
 - **Typ oder Auswahlwerte ändern** geht nur, wenn alle vorhandenen Werte passen. Sonst ändert sich nichts, und die Meldung nennt Beispiele.
 - **Neues Pflichtfeld:** Vorhandene Partner bleiben gültig, bis sie das nächste Mal bearbeitet werden.
 
-Löschen eines Geschäftspartners ist endgültig. Bearbeiten zwei Personen denselben Eintrag, wird die zweite gewarnt, statt die
+## Konzernstruktur
+
+In der Spalte „Konzern“ lassen sich Geschäftspartner als Mutter und Tochter verknüpfen, jeweils mit Anteil in Prozent. Das dürfen alle
+angemeldeten Nutzer.
+
+- Eine Tochter kann mehrere Mütter haben, zusammen höchstens 100 %. Ein leerer Anteil heißt „unbekannt“.
+- Mehrere Ebenen sind möglich. Für Enkel und weitere Ebenen zeigt die Ansicht den durchgerechneten Anteil je Weg (60 % von 50 % = 30 %).
+- Kreise (A hält B, B hält A) sind nicht erlaubt.
+- Der Excel-Export enthält die Verknüpfungen im Blatt „Beteiligungen“.
+
+## Graph
+
+Der Graph zeigt die Beziehungen als Hierarchie, je Stufe auf einer durchscheinenden Ebene: Industrien, Mütter und eigenständige
+Unternehmen, Töchter, Enkel und weitere Stufen, OPIDs. Konzernverbindungen sind gestrichelt und tragen den Anteil.
+Unternehmen mit derselben OPID-Bezeichnung hängen am selben Knoten. Ein Klick hebt die Verbindungen eines Knotens hervor. Ab 26
+Konzernverbindungen stehen die Anteile nur noch am angeklickten Knoten.
+
+Die beiden ersten Attribute vom Typ Mehrfachauswahl, anfangs „Industrie A“ und „Industrie B“, sind gleichrangig und teilen den
+Graphen in zwei Säulen. Unternehmen stehen unter ihrer Säule. Gehört eines zu beiden, steht es in der Mitte, wo sich die Säulen
+überschneiden. Unternehmen ohne Industrie stehen rechts daneben. Ist eine der beiden ausgeblendet, entfällt die Teilung.
+
+Jedes weitere Attribut vom Typ Auswahl, Mehrfachauswahl oder Links bekommt eine eigene Ebene, die sich ein- und ausblenden lässt. Angelegt sind
+zwei Industrie-Attribute mit den Platzhaltern „Industrie A“ und „Industrie B“. Namen und Auswahlwerte legt der Admin unter
+„Attribute verwalten“ fest, sie gelten dann auch im Graphen.
+
+## Dokumente
+
+NDAs und Kooperationsverträge liegen je Geschäftspartner als PDF oder Word-Datei (.docx) in der Ablage, mit Datum „Gültig bis“.
+Leer heißt unbefristet. Ab 90 Tagen vor dem Ablauf und danach sind sie in Tabelle und Dokumentenliste markiert, der Zähler am Reiter
+zeigt, wie viele es sind. Benachrichtigungen verschickt die App nicht.
+
+Alle angemeldeten Nutzer können Dokumente sehen, hochladen und löschen. Die Dateien liegen unverschlüsselt im Datenordner. Größere
+Dateien als `MAX_UPLOAD_MB` (Standard 25) werden abgelehnt, ein Proxy davor muss diese Größe ebenfalls zulassen.
+
+## Löschen und gleichzeitiges Bearbeiten
+
+Löschen eines Geschäftspartners ist endgültig und löst auch seine Verknüpfungen. Sind Dokumente hinterlegt, müssen sie zuerst
+gelöscht werden. Bearbeiten zwei Personen denselben Eintrag, wird die zweite gewarnt, statt die
 Änderung der ersten zu überschreiben.
 
 ## Lokal starten
@@ -63,12 +104,12 @@ Tests: `python -m pytest -q`
 ## Tracing mit Langfuse
 
 Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
-`export-excel`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+`save-share`, `delete-share`, `upload-document`, `update-document`, `open-document`, `delete-document`, `export-excel`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
 
 Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
 Ohne Keys ist das Tracing aus.
 
-Die Werte der Geschäftspartner werden **nicht** übertragen, weil es Kontaktdaten sein können. Mit `LANGFUSE_LOG_CONTENT=true` gehen
+Dateiinhalte gehen nie an Langfuse. Auch die Werte der Geschäftspartner werden **nicht** übertragen, weil es Kontaktdaten sein können. Mit `LANGFUSE_LOG_CONTENT=true` gehen
 sie mit. Das ist anders als bei quackflow-F14, dort ist die Übertragung voreingestellt.
 
 ## Kubernetes mit Helm und Argo CD

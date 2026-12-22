@@ -1,9 +1,11 @@
 """Datenmodelle der API (werden von FastAPI automatisch geprüft)."""
+from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-AttributeType = Literal["text", "number", "date", "boolean", "select"]
+AttributeType = Literal["text", "number", "date", "boolean", "select", "multi", "links"]
+DocumentKind = Literal["nda", "cooperation", "other"]
 
 
 class AttributeIn(BaseModel):
@@ -11,7 +13,7 @@ class AttributeIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     type: AttributeType = "text"
     required: bool = False
-    options: list[str] = []  # nur bei Typ "select"
+    options: list[str] = []  # nur bei Typ "select" und "multi"
 
     @field_validator("name", mode="before")
     @classmethod
@@ -21,11 +23,13 @@ class AttributeIn(BaseModel):
     @field_validator("options")
     @classmethod
     def clean_options(cls, v: list[str]) -> list[str]:
+        if any(";" in o for o in v):
+            raise ValueError("Auswahlwerte dürfen kein Semikolon enthalten.")
         return list(dict.fromkeys(o.strip() for o in v if o.strip()))
 
     @model_validator(mode="after")
     def check_options(self):
-        if self.type != "select":
+        if self.type not in ("select", "multi"):
             self.options = []
         elif not self.options:
             raise ValueError(f"„{self.name}“: Für eine Auswahl mindestens einen Wert angeben.")
@@ -39,6 +43,15 @@ class AttributesIn(BaseModel):
 
 class PartnerIn(BaseModel):
     values: dict[int, Any]  # Attribut-ID -> Wert
+
+
+class DocumentIn(BaseModel):
+    kind: DocumentKind
+    valid_until: date | None = None  # None = unbefristet
+
+
+class ShareIn(BaseModel):
+    percent: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)  # None = Anteil unbekannt
 
 
 class PartnerUpdate(PartnerIn):

@@ -1,0 +1,44 @@
+// Umschalten zwischen Tabelle, Graph und Dokumenten
+import { $ } from "./dom.js";
+import { openPanel } from "./shares.js";
+import { isEditing, renderTable } from "./table.js";
+import { filterDocuments, initDocuments, renderDue } from "./documents.js";
+import { initGraph, renderGraph } from "./graph.js";
+
+const NAMES = ["table", "graph", "documents"];
+let current = "table";
+
+function show(name) {
+  current = name;
+  NAMES.forEach((n) => {
+    $(`view-${n}`).hidden = n !== name;
+    $(`tab-${n}`).setAttribute("aria-pressed", String(n === name));
+  });
+  if (name === "graph") {
+    renderGraph();
+    document.querySelector(".tabs").scrollIntoView({ block: "start" });  // der Graph braucht die ganze Höhe
+  }
+}
+
+function showDocuments(partnerId) { filterDocuments(partnerId); show("documents"); }
+
+/** Nach geänderten Attributen neu geladene Daten auch in der gerade offenen Ansicht zeigen. */
+export function refreshView() { if (current === "graph") renderGraph(); else if (current === "documents") filterDocuments(null); }
+
+export function initViews() {
+  $("tab-table").addEventListener("click", () => show("table"));
+  $("tab-graph").addEventListener("click", () => show("graph"));
+  $("tab-documents").addEventListener("click", () => showDocuments(null));
+  initDocuments(renderTable);
+  initGraph((id) => {
+    if (!isEditing()) openPanel(id);
+    show("table");
+    renderTable();
+    document.querySelector("tr.open")?.scrollIntoView({ block: "center" });
+  });
+  $("partner-rows").addEventListener("click", (e) => {
+    const button = e.target.closest("[data-documents]");
+    if (button) showDocuments(Number(button.dataset.documents));
+  });
+  renderDue();
+}

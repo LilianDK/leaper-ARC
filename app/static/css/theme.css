@@ -90,6 +90,10 @@
   --input-focus: #ffffff;
 
   --warn: #c58a00;            /* Warnungen */
+  --expired: #b3261e;         /* abgelaufene Verträge */
+  --on-expired: #ffffff;
+  --graph-line: #9db4d6;      /* Linien im Graphen */
+  --second: #0f7b6c;          /* zweite Säule im Graphen */
 }
 
 /* ---------- 6. Farben dunkel ---------- */
@@ -121,5 +125,9 @@
   --input-focus: #173462;
 
   --warn: #e0a526;
+  --expired: #ff8a80;
+  --on-expired: #0a1a36;
+  --graph-line: #3a5a8c;
+  --second: #1c8272;
   --panel-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
 }

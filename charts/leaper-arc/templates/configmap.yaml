@@ -6,6 +6,7 @@ metadata:
     {{- include "leaper.labels" (list . "app") | nindent 4 }}
 data:
   DATA_DIR: /data
+  MAX_UPLOAD_MB: {{ .Values.maxUploadMb | quote }}
   APP_BUILD: {{ .Values.image.tag | quote }}
   PORTAL_URL: {{ required "portal.url ist Pflicht (Service von app-portal)" .Values.portal.url | quote }}
   PORTAL_PUBLIC_URL: {{ .Values.portal.publicUrl | quote }}
