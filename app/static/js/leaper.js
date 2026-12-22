@@ -1,7 +1,7 @@
 // Kleiner Leaper: hüpft der Maus hinterher, solange jemand etwas pflegt. Nur Zierde, fängt keine Klicks ab.
 // Bleibt weg, wenn das System „weniger Bewegung“ verlangt oder es keine Maus gibt.
 
-const EDITING = "tr.editing, tr.panel-row, .release-form, #doc-form:focus-within, #attr-box:focus-within";
+const EDITING = "tr.editing, tr.panel-row, .release-form, .note-form:focus-within, #doc-form:focus-within, #attr-box:focus-within";
 const SIZE = 46;       // Breite und Höhe in Pixeln
 const BESIDE = 22;     // Abstand zum Mauszeiger, damit er nichts verdeckt
 const REACH = 220;     // so weit kommt er mit einem Sprung

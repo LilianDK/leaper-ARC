@@ -56,6 +56,23 @@ class DocumentNew(DocumentIn):
     url: str = Field(max_length=2000)  # Link oder Pfad
 
 
+class NoteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def strip(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+
+class NoteNew(NoteIn):
+    partner_id: int
+
+
+class NoteUpdate(NoteIn):
+    revision: int  # Stand, auf dem die Änderung beruht
+
+
 class ReleaseIn(BaseModel):
     title: str = Field(min_length=1, max_length=100)  # Versionsnummer oder Titel
     released_on: date

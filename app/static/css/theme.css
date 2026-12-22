@@ -56,13 +56,19 @@
   --panel-shadow: 0 2px 12px rgba(15, 31, 56, 0.12);
   --panel-blur: 8px;          /* Weichzeichner hinter den Boxen */
 
-  /* ---------- 4. Stufen der Partner, in hell und dunkel gleich ---------- */
+  /* ---------- 4. Stufen der Partner und Notizzettel, in hell und dunkel gleich ---------- */
   --tier-platin: #cfe6f2;
   --tier-gold: #e6b93c;
   --tier-silber: #c2c7ce;
   --tier-stein: #6f665d;
   --on-tier: #0f1f38;
   --on-tier-stein: #ffffff;
+
+  --note: #fff2a8;            /* Notizzettel, in hell und dunkel gleich */
+  --note-new: #ffe978;
+  --on-note: #2b2611;
+  --note-muted: #6b6034;
+  --note-link: #1a4fa3;
 
   /* ---------- 5. Layout ---------- */
   --topbar-height: 56px;

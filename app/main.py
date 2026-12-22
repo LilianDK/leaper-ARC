@@ -2,7 +2,7 @@
 
 Aufbau:
   portal.py       Anmeldung und Rolle aus app-portal
-  storage.py      Attribute, Geschäftspartner, Beteiligungen und Release Notes speichern (SQLite)
+  storage.py      Attribute, Geschäftspartner, Beteiligungen, Notizen und Release Notes speichern (SQLite)
   value_types.py  Werte je Attributtyp prüfen
   documents.py    Links und Pfade der Dokumentenablage, dazu ältere Dateien
   tiers.py        Stufe je Geschäftspartner
@@ -26,7 +26,7 @@ import documents
 import storage
 import tracing
 from excel import build_workbook
-from models import AttributesIn, DocumentIn, DocumentNew, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
+from models import AttributesIn, DocumentIn, DocumentNew, NoteNew, NoteUpdate, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
 from portal import User, admin_user, current_user
 from yaml_export import build_yaml
 
@@ -49,8 +49,9 @@ app = FastAPI(title="leaper-ARC", version=VERSION, lifespan=lifespan)
 @app.exception_handler(storage.Conflict)
 @app.exception_handler(storage.Invalid)
 @app.exception_handler(storage.NotFound)
+@app.exception_handler(storage.Forbidden)
 async def storage_error(_request, exc):
-    status = {storage.Conflict: 409, storage.Invalid: 400, storage.NotFound: 404}[type(exc)]
+    status = {storage.Conflict: 409, storage.Invalid: 400, storage.NotFound: 404, storage.Forbidden: 403}[type(exc)]
     return JSONResponse({"detail": str(exc)}, status)
 
 
@@ -170,6 +171,25 @@ def delete_document(document_id: int, user: User = Depends(current_user)):
         documents.delete(document_id)
 
 
+# ---------- Notizen (alle angemeldeten Nutzer, ändern und löschen nur eigene, Admin alle) ----------
+@app.post("/api/notes", status_code=201)
+def post_note(body: NoteNew, user: User = Depends(current_user)):
+    with traced("create-note", user, content={"text": body.text}, partner_id=body.partner_id):
+        return storage.create_note(body.partner_id, body.text, user.name)
+
+
+@app.put("/api/notes/{note_id}")
+def put_note(note_id: int, body: NoteUpdate, user: User = Depends(current_user)):
+    with traced("update-note", user, content={"text": body.text}, note_id=note_id):
+        return storage.update_note(note_id, body.revision, body.text, user.name, user.is_admin)
+
+
+@app.delete("/api/notes/{note_id}", status_code=204)
+def delete_note(note_id: int, revision: int, user: User = Depends(current_user)):
+    with traced("delete-note", user, note_id=note_id):
+        storage.delete_note(note_id, revision, user.name, user.is_admin)
+
+
 # ---------- Release Notes (lesen alle angemeldeten Nutzer, pflegen nur Admin) ----------
 @app.get("/api/releases")
 def get_releases(_user: User = Depends(current_user)):
@@ -206,7 +226,7 @@ def export(format: Literal["xlsx", "yaml"] = "xlsx", user: User = Depends(curren
     build, media_type = EXPORTS[format]
     with traced("export-yaml" if format == "yaml" else "export-excel", user) as span:
         table = storage.load_table()
-        content = build(table["attributes"], table["partners"], table["shares"], table["documents"])
+        content = build(table["attributes"], table["partners"], table["shares"], table["documents"], table["notes"])
         span.update(output={"partners": len(table["partners"])})
     filename = f"geschaeftspartner_{datetime.now():%Y%m%d_%H%M%S}.{format}"
     return Response(content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})

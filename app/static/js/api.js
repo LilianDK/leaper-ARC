@@ -40,6 +40,10 @@ export const api = {
   updateDocument: (id, kind, valid_until) => request(`api/documents/${id}`, json("PUT", { kind, valid_until })),
   deleteDocument: (id) => request(`api/documents/${id}`, { method: "DELETE" }),
 
+  createNote: (partner_id, text) => request("api/notes", json("POST", { partner_id, text })),
+  updateNote: (id, revision, text) => request(`api/notes/${id}`, json("PUT", { revision, text })),
+  deleteNote: (id, revision) => request(`api/notes/${id}?revision=${revision}`, { method: "DELETE" }),
+
   releases: () => request("api/releases"),
   createRelease: (release) => request("api/releases", json("POST", release)),
   updateRelease: (id, release) => request(`api/releases/${id}`, json("PUT", release)),

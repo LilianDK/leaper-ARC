@@ -15,7 +15,7 @@ Browser ──► leaper-ARC (FastAPI) ──► app-portal  /api/me   Wer ist a
 
 ## Rollen
 
-| Rolle in app-portal | Partner, Konzern, Dokumente und Graph sehen und pflegen, Export als Excel und YAML, Release Notes lesen | Attribute verwalten, Release Notes pflegen |
+| Rolle in app-portal | Partner, Konzern, Dokumente, Graph und Notizen sehen, pflegen (Notizen: nur eigene ändern und löschen), Export als Excel und YAML, Release Notes lesen | Attribute verwalten, Release Notes pflegen, alle Notizen ändern und löschen |
 |---|---|---|
 | `admin` | ja | ja |
 | `user` (z. B. der Nutzer „test“) | ja | nein |
@@ -86,7 +86,7 @@ Namen und Auswahlwerte legt der Admin unter „Attribute verwalten“ fest, sie 
 
 ## Leaper
 
-Solange jemand etwas pflegt (Partner, Konzern, Dokument, Attribute, Release Notes), hüpft ein kleiner Leaper der Maus hinterher. Er
+Solange jemand etwas pflegt (Partner, Konzern, Dokument, Notiz, Attribute, Release Notes), hüpft ein kleiner Leaper der Maus hinterher. Er
 fängt keine Klicks ab und bleibt weg, wenn im Betriebssystem „weniger Bewegung“ eingestellt ist oder das Gerät keine Maus hat.
 
 ## Release Notes
@@ -97,8 +97,8 @@ Das Info-Symbol neben der Versionsnummer öffnet die Release Notes. Admins legen
 ## Export
 
 „Excel exportieren“ und „YAML exportieren“ liefern immer alle Geschäftspartner, unabhängig von der Suche. Beide enthalten ID, Stufe, alle
-Attribute, die Beteiligungen und die Dokumente mit Art, Link oder Pfad und Ablaufdatum. In Excel stehen Beteiligungen und Dokumente auf
-eigenen Blättern, in YAML stehen die Dokumente beim Partner.
+Attribute, die Beteiligungen, die Dokumente mit Art, Link oder Pfad und Ablaufdatum und die Notizen mit Autor und Datum. In Excel stehen
+Beteiligungen, Dokumente und Notizen auf eigenen Blättern, in YAML stehen Dokumente und Notizen beim Partner.
 
 ## Stufen
 
@@ -114,6 +114,16 @@ Jeder Geschäftspartner bekommt automatisch eine Stufe. Sie folgt aus seinen Dok
 Abgelaufene Dokumente zählen nicht, solche ohne Ablaufdatum gelten als gültig. Läuft ein Vertrag ab, ändert sich die Stufe von selbst.
 Die Regel steht in `app/tiers.py` (Export) und `app/static/js/tiers.js` (Oberfläche), die Farben in `theme.css`.
 
+## Notizen
+
+Ein Klick in der Spalte „Notizen“ öffnet ein Fenster mit den Zetteln des Geschäftspartners. Datum und Autor setzt die App aus der
+Anmeldung im Portal. Das Fenster hat eine eigene Suche nach Text, Autor und Datum, auf Wunsch über alle Geschäftspartner. Auch die Suche
+über der Tabelle findet Partner anhand ihrer Notizen. Lesen und schreiben dürfen alle angemeldeten Nutzer, ändern und löschen nur, wer
+die Notiz geschrieben hat, und Admins.
+
+**Update auf 1.6.0:** Textattribute mit „Notiz“ im Namen werden je Partner zum ersten Zettel, ohne Autor und Datum. Das Attribut selbst
+bleibt als entferntes Attribut gespeichert und lässt sich wiederherstellen.
+
 ## Dokumente
 
 Zu jedem Geschäftspartner lassen sich NDAs, Kooperationsverträge und Sonstiges mit Datum „Gültig bis“ hinterlegen, jeweils als Link
@@ -126,7 +136,7 @@ abrufbar und liegen unverschlüsselt im Datenordner.
 
 ## Löschen und gleichzeitiges Bearbeiten
 
-Löschen eines Geschäftspartners ist endgültig und löst auch seine Verknüpfungen. Sind Dokumente hinterlegt, müssen sie zuerst
+Löschen eines Geschäftspartners ist endgültig und löst auch seine Verknüpfungen und Notizen. Sind Dokumente hinterlegt, müssen sie zuerst
 gelöscht werden. Bearbeiten zwei Personen denselben Eintrag, wird die zweite gewarnt, statt die
 Änderung der ersten zu überschreiben.
 
@@ -154,7 +164,7 @@ Tests: `python -m pytest -q`
 ## Tracing mit Langfuse
 
 Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
-`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `export-excel`, `export-yaml`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `create-note`, `update-note`, `delete-note`, `export-excel`, `export-yaml`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
 
 Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
 Ohne Keys ist das Tracing aus.
