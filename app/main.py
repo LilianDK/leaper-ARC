@@ -23,7 +23,7 @@ import documents
 import storage
 import tracing
 from excel import build_workbook
-from models import AttributesIn, DocumentIn, DocumentKind, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
+from models import AttributesIn, DocumentIn, DocumentKind, DocumentLinkIn, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
 from portal import User, admin_user, current_user
 
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
@@ -150,6 +150,13 @@ def post_document(partner_id: int = Form(), kind: DocumentKind = Form(), valid_u
                 bytes=len(content)):
         return documents.save(partner_id, kind, valid_until and valid_until.isoformat(), file.filename or "", content,
                               user.name)
+
+
+@app.post("/api/documents/link", status_code=201)
+def post_document_link(body: DocumentLinkIn, user: User = Depends(current_user)):
+    with traced("link-document", user, content={"url": body.url}, partner_id=body.partner_id, kind=body.kind):
+        return documents.save_link(body.partner_id, body.kind, body.valid_until and body.valid_until.isoformat(), body.url,
+                                   user.name)
 
 
 @app.put("/api/documents/{document_id}")

@@ -1,13 +1,15 @@
-"""Dateien der Dokumentenablage (NDAs, Kooperationsverträge) im Datenordner.
+"""Dokumentenablage: Kooperationsverträge und Sonstiges als Datei im Datenordner, NDAs als Link.
 
 Auf der Platte bekommt jede Datei einen zufälligen Namen, der ursprüngliche steht nur in der Datenbank.
 Erlaubt sind PDF und Word (.docx), geprüft an Endung und Dateianfang.
 """
 import secrets
 from pathlib import Path, PurePath
+from urllib.parse import unquote, urlsplit
 
 import config
 import storage
+from value_types import is_web_link
 
 DIRECTORY = Path(config.DATA_DIR) / "documents"
 MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
@@ -39,9 +41,19 @@ def save(partner_id: int, kind: str, valid_until: str | None, filename: str, con
         raise
 
 
+def save_link(partner_id: int, kind: str, valid_until: str | None, url: str, user: str) -> dict:
+    if not is_web_link(url):  # verhindert auch javascript:-Links
+        raise storage.Invalid("Bitte einen vollständigen Link angeben (https://…).")
+    parts = urlsplit(url)
+    name = unquote(parts.path.rstrip("/").rsplit("/", 1)[-1]) or parts.netloc
+    return storage.add_document(partner_id, kind, name[-200:], "", 0, valid_until, user, url)
+
+
 def open_file(document_id: int) -> tuple[Path, str, str]:
     """(Pfad, ursprünglicher Dateiname, Medientyp)"""
     stored_as, filename = storage.document_file(document_id)
+    if not stored_as:
+        raise storage.NotFound("Dieses Dokument ist ein Link, keine Datei.")
     path = DIRECTORY / stored_as
     if not path.is_file():
         raise storage.NotFound("Die Datei fehlt im Datenspeicher.")
@@ -49,4 +61,5 @@ def open_file(document_id: int) -> tuple[Path, str, str]:
 
 
 def delete(document_id: int) -> None:
-    (DIRECTORY / storage.delete_document(document_id)).unlink(missing_ok=True)
+    if stored_as := storage.delete_document(document_id):  # leer bei Links
+        (DIRECTORY / stored_as).unlink(missing_ok=True)

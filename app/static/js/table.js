@@ -8,6 +8,7 @@ import { closePanel, groupCell, isOpen, onPanelEvent, panelRow, togglePanel } fr
 
 let editing = null;   // { id, version, values, error, busy }, id = null bei neuem Eintrag
 let deleting = null;  // ID des Eintrags, für den gerade „Löschen?“ gefragt wird
+const unfolded = new Set();  // aufgeklappte Zellen als "Partner-ID:Attribut-ID"
 let sort = { id: null, dir: 1 };  // id: ID des Attributs oder "number"
 
 export const isEditing = () => editing !== null;
@@ -30,6 +31,39 @@ function show(value, type) {
   return esc(plain(value, type));
 }
 
+/** Zelle eines Attributs. Lange Texte und mehrere Links sind eingeklappt, damit die Zeilen niedrig bleiben. */
+function cell(p, a) {
+  const value = p.values[a.id], key = `${p.id}:${a.id}`, open = unfolded.has(key);
+  if (a.type === "text" && !isEmpty(value)) {
+    return `<td><div class="long${open ? " open" : ""}">${esc(value)}</div><button class="link more" type="button" data-fold="${key}" aria-expanded="${open}" hidden></button></td>`;
+  }
+  if (a.type === "links" && value?.length > 1) {
+    return `<td><details class="links" ${open ? "open" : ""}><summary data-fold="${key}">${value.length} ${esc(a.name)}</summary>${show(value, a.type)}</details></td>`;
+  }
+  return `<td>${show(value, a.type)}</td>`;
+}
+
+/** „mehr“ nur dort anbieten, wo der Text wirklich abgeschnitten ist. Das hängt von der Spaltenbreite ab. */
+function markLongTexts() {
+  if (!$("table-wrap").offsetWidth) return;  // ausgeblendet: nichts messbar
+  const texts = [...$("partner-rows").querySelectorAll(".long")];
+  texts.forEach((t) => t.classList.remove("open"));
+  const cut = texts.map((t) => t.scrollHeight > t.clientHeight + 1);
+  texts.forEach((t, i) => {
+    const button = t.nextElementSibling, open = unfolded.has(button.dataset.fold);
+    t.classList.toggle("open", open);
+    button.hidden = !cut[i];
+    button.textContent = open ? "weniger" : "mehr";
+    button.setAttribute("aria-expanded", String(open));
+  });
+}
+
+/** Zelle auf- oder zuklappen. Links klappt der Browser selbst auf (details), hier wird es nur gemerkt. */
+function fold(key) {
+  if (!unfolded.delete(key)) unfolded.add(key);
+  markLongTexts();
+}
+
 function changed(p) {
   const when = new Date(p.updated_at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
   return `${when} · ${esc(p.updated_by)}`;
@@ -39,7 +73,7 @@ function changed(p) {
 const columnCount = () => state.attributes.length + 5;  // plus ID, Konzern, Dokumente, Geändert, Aktionen
 
 function viewRow(p) {
-  const cells = state.attributes.map((a) => `<td>${show(p.values[a.id], a.type)}</td>`).join("");
+  const cells = state.attributes.map((a) => cell(p, a)).join("");
   const off = editing ? "disabled" : "";
   const linked = state.shares.filter((s) => s.parent === p.id || s.child === p.id).length;
   const question = linked ? `Mit ${linked} ${linked === 1 ? "Beteiligung" : "Beteiligungen"} löschen?` : "Löschen?";
@@ -71,6 +105,7 @@ function field(a) {
         <button class="icon" type="button" data-link-del="${i}" data-link-attr="${a.id}" title="Entfernen" aria-label="${esc(a.name)} ${i + 1} entfernen">✕</button></div>`;
     }).join("") + `<button class="link" type="button" data-link-add="${a.id}">+ ${esc(a.name)}</button>`;
   }
+  if (a.type === "text") return `<textarea ${common} rows="${value.length > 60 || value.includes("\n") ? 5 : 1}">${esc(value)}</textarea>`;
   return `<input ${common} type="text" ${a.type === "number" ? 'inputmode="decimal"' : ""} value="${esc(value)}">`;
 }
 
@@ -116,6 +151,7 @@ export function renderTable() {
   $("partner-count").textContent = rows.length < state.partners.length ? `${rows.length} von ${state.partners.length}` : state.partners.length;
   const nothing = !rows.length && !editing;
   $("table-wrap").hidden = nothing;
+  markLongTexts();
   $("empty").hidden = !nothing;
   $("empty").textContent = !state.attributes.length ? "Es sind keine Attribute festgelegt. Ein Admin kann sie anlegen."
     : state.partners.length ? "Keine Treffer." : "Noch keine Geschäftspartner. Mit „+ Geschäftspartner“ den ersten anlegen.";
@@ -226,13 +262,17 @@ export function initTable() {
   body.addEventListener("click", (e) => {
     const links = e.target.closest("[data-link-add], [data-link-del]");
     if (links) editLinks(links.dataset);
+    const folded = e.target.closest("[data-fold]");
+    if (folded) fold(folded.dataset.fold);
     const button = e.target.closest("button[data-act]");
     if (button && actions[button.dataset.act]) actions[button.dataset.act](Number(button.dataset.id));
   });
+  // Andere Breite oder gerade erst sichtbar: neu prüfen, was abgeschnitten ist
+  new ResizeObserver(markLongTexts).observe($("table-wrap"));
   body.addEventListener("input", onInput);
   body.addEventListener("keydown", (e) => {
     if (!e.target.matches("[data-attr], [data-multi], [data-link]")) return;
-    if (e.key === "Enter") { e.preventDefault(); save(); }
+    if (e.key === "Enter" && !(e.shiftKey && e.target.matches("textarea"))) { e.preventDefault(); save(); }  // Umschalt+Enter: neue Zeile
     if (e.key === "Escape" && !editing.busy) actions.cancel();
   });
   for (const type of ["click", "change", "submit"]) body.addEventListener(type, (e) => onPanelEvent(e, renderTable));

@@ -63,7 +63,7 @@ def _links(value) -> list[dict] | None:
         label, url = (item.get("label") or "").strip(), (item.get("url") or "").strip()
         if not label and not url:
             continue
-        if url and not _is_web_link(url):  # verhindert auch javascript:-Links
+        if url and not is_web_link(url):  # verhindert auch javascript:-Links
             raise ValueError(f"„{url[:60]}“ ist kein Link (https://…)")
         label = label or urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1] or urlsplit(url).netloc
         if len(label) > 100 or len(url) > MAX_TEXT:
@@ -76,7 +76,7 @@ def _links(value) -> list[dict] | None:
     return list(links.values()) or None
 
 
-def _is_web_link(url: str) -> bool:
+def is_web_link(url: str) -> bool:
     try:
         parts = urlsplit(url)
     except ValueError:
