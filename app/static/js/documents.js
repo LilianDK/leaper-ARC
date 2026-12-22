@@ -1,6 +1,7 @@
 // Dokumentenablage mit Ablaufdatum: Links und Pfade, dazu die bis 1.3.0 hochgeladenen Dateien
 import { $, copyText, esc, errorHtml, linkHtml } from "./dom.js";
 import { api } from "./api.js";
+import { dateText, dayText, today } from "./format.js";
 import { state } from "./state.js";
 import { label, numberOf, partnerOptions } from "./shares.js";
 
@@ -12,13 +13,8 @@ let deleting = null;   // Dokument, für das gerade „Löschen?“ gefragt wird
 let onChange = () => {};
 
 // ---------- Ablauf ----------
-const german = (iso) => iso.split("-").reverse().join(".");
-
 /** Tage bis zum Ablauf. Am Ablauftag selbst gilt der Vertrag noch (0). */
-function daysLeft(d) {
-  const now = new Date();
-  return Math.round((Date.parse(d.valid_until) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
-}
+const daysLeft = (d) => Math.round((Date.parse(d.valid_until) - Date.parse(today())) / 864e5);
 
 /** Unbefristet oder noch nicht abgelaufen. */
 export const isValid = (d) => !d.valid_until || daysLeft(d) >= 0;
@@ -37,7 +33,7 @@ const byExpiry = (a, b) => (a.valid_until ?? "9999").localeCompare(b.valid_until
 // ---------- Spalte in der Partnertabelle ----------
 export function documentCell(partnerId) {
   const own = state.documents.filter((d) => d.partner_id === partnerId).sort(byExpiry);
-  const lines = own.map((d) => `${KINDS[d.kind]}${d.valid_until ? ` bis ${german(d.valid_until)}` : ""}${expiry(d).level === "ok" ? "" : ` ${badge(d)}`}`);
+  const lines = own.map((d) => `${KINDS[d.kind]}${d.valid_until ? ` bis ${dateText(d.valid_until)}` : ""}${expiry(d).level === "ok" ? "" : ` ${badge(d)}`}`);
   return `<button class="link" type="button" data-documents="${partnerId}">${lines.map((t) => `<span class="line">${t}</span>`).join("") || "Hinzufügen"}</button>`;
 }
 
@@ -51,18 +47,20 @@ function source(d) {
   return `${esc(d.filename)} <button class="link" type="button" data-copy="${d.id}">Pfad kopieren</button><div class="path">${esc(d.url)}</div>`;
 }
 
+const kindOptions = (selected) => Object.entries(KINDS).map(([k, text]) =>
+  `<option value="${k}" ${k === selected ? "selected" : ""}>${text}</option>`).join("");
+
 function row(d) {
-  const kinds = Object.entries(KINDS).map(([k, text]) => `<option value="${k}" ${k === d.kind ? "selected" : ""}>${text}</option>`).join("");
   const actions = deleting === d.id
     ? `Endgültig löschen? <button class="primary" type="button" data-delete="${d.id}">Ja</button> <button class="ghost" type="button" data-keep>Nein</button>`
     : `<button class="ghost" type="button" data-ask="${d.id}">Löschen</button>`;
   return `<tr>
     <td title="${numberOf(d.partner_id)}">${esc(label(d.partner_id))}</td>
-    <td><select class="input" data-doc="${d.id}" data-k="kind" aria-label="Art von ${esc(d.filename)}">${kinds}</select></td>
+    <td><select class="input" data-doc="${d.id}" data-k="kind" aria-label="Art von ${esc(d.filename)}">${kindOptions(d.kind)}</select></td>
     <td>${source(d)}</td>
     <td><input class="input" type="date" data-doc="${d.id}" data-k="valid_until" value="${d.valid_until ?? ""}" aria-label="Ablaufdatum von ${esc(d.filename)}"></td>
     <td>${badge(d)}</td>
-    <td class="changed">${new Date(d.uploaded_at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })} · ${esc(d.uploaded_by)}</td>
+    <td class="changed">${dayText(d.uploaded_at)} · ${esc(d.uploaded_by)}</td>
     <td class="actions">${actions}</td></tr>`;
 }
 
@@ -88,7 +86,12 @@ export function renderDue() {
   $("doc-due").title = `${due} abgelaufen oder in den nächsten ${WARN_DAYS} Tagen fällig`;
 }
 
-export function filterDocuments(partnerId) { filter = partnerId; deleting = null; $("doc-msg").textContent = ""; renderDocuments(); }
+export function filterDocuments(partnerId) {
+  filter = partnerId;
+  deleting = null;
+  $("doc-msg").textContent = "";
+  renderDocuments();
+}
 
 async function run(action) {
   $("doc-msg").textContent = "";
@@ -105,7 +108,7 @@ async function run(action) {
 /** changed läuft nach jeder Änderung, damit auch die Partnertabelle neu gezeichnet wird. */
 export function initDocuments(changed) {
   onChange = changed;
-  $("doc-kind").innerHTML = Object.entries(KINDS).map(([k, text]) => `<option value="${k}">${text}</option>`).join("");
+  $("doc-kind").innerHTML = kindOptions();
   $("doc-filter").addEventListener("change", (e) => filterDocuments(Number(e.target.value) || null));
   $("doc-form").addEventListener("submit", async (e) => {
     e.preventDefault();

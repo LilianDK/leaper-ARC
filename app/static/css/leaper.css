@@ -1,0 +1,8 @@
+/* Leaper, der beim Pflegen der Maus folgt.
+   Werte kommen aus theme.css. */
+
+.leaper { position: fixed; top: 0; left: 0; z-index: 30; width: 46px; height: 46px; pointer-events: none; }
+.leaper svg { display: block; overflow: visible; transform-origin: 50% 90%; fill: none; stroke: var(--primary); stroke-width: 2.400; stroke-linecap: round; stroke-linejoin: round; }
+.leaper .fill { fill: var(--surface); }
+.leaper .solid { fill: var(--primary); stroke: none; }
+.leaper .shine { fill: var(--surface); stroke: none; }

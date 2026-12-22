@@ -29,12 +29,12 @@ def add(partner_id: int, kind: str, valid_until: str | None, target: str, user: 
         name = re.split(r"[\\/]", target.rstrip("\\/"))[-1] or target
     else:  # lehnt auch javascript:-Links ab
         raise storage.Invalid(r"Bitte einen Link (https://…) oder einen Pfad (\\server\ordner\… oder P:\…) angeben.")
-    return storage.add_document(partner_id, kind, name[-200:], valid_until, user, target)
+    return storage.documents.add(partner_id, kind, name[-200:], valid_until, user, target)
 
 
 def open_file(document_id: int) -> tuple[Path, str, str]:
     """(Pfad, ursprünglicher Dateiname, Medientyp)"""
-    stored_as, filename = storage.document_file(document_id)
+    stored_as, filename = storage.documents.stored_file(document_id)
     if not stored_as:
         raise storage.NotFound("Zu diesem Dokument ist ein Link oder Pfad hinterlegt, keine Datei.")
     path = DIRECTORY / stored_as
@@ -44,5 +44,5 @@ def open_file(document_id: int) -> tuple[Path, str, str]:
 
 
 def delete(document_id: int) -> None:
-    if stored_as := storage.delete_document(document_id):  # leer bei Links und Pfaden
+    if stored_as := storage.documents.delete(document_id):  # leer bei Links und Pfaden
         (DIRECTORY / stored_as).unlink(missing_ok=True)

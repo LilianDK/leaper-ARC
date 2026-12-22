@@ -53,8 +53,8 @@ def test_links_doppelt_oder_kaputt():
 
 
 def test_vorhandene_installation_bekommt_neue_attribute_einmal(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "DB_FILE", tmp_path / "alt.db")
-    con = sqlite3.connect(storage.DB_FILE)  # Stand 1.0.0
+    monkeypatch.setattr(storage.base, "DB_FILE", tmp_path / "alt.db")
+    con = sqlite3.connect(storage.base.DB_FILE)  # Stand 1.0.0
     con.executescript("""
         CREATE TABLE attributes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, type TEXT NOT NULL,
           required INTEGER NOT NULL, options TEXT NOT NULL, position INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1);
@@ -63,17 +63,17 @@ def test_vorhandene_installation_bekommt_neue_attribute_einmal(tmp_path, monkeyp
         INSERT INTO meta VALUES ('revision', 7);""")
     con.close()
     storage.init()
-    schema = storage.load_schema()
+    schema = storage.attributes.load()
     assert [a["name"] for a in schema["attributes"]] == ["Firma", "Industrie A", "Industrie B", "OPID", "KRITIS-Sektoren", "Interne Kontakte"]
-    storage.save_attributes(schema["revision"], schema["attributes"][:1])
+    storage.attributes.save(schema["revision"], schema["attributes"][:1])
     storage.init()
-    assert [a["name"] for a in storage.load_schema()["attributes"]] == ["Firma"]
+    assert [a["name"] for a in storage.attributes.load()["attributes"]] == ["Firma"]
 
 
 def stand_1_3(client, *extra):
     """Datenbank auf den Stand von 1.3.0 bringen: Industrie A und B als Mehrfachauswahl, dazu eigene Attribute."""
-    con = sqlite3.connect(storage.DB_FILE)
-    con.execute("UPDATE attributes SET type = 'multi', options = ? WHERE name LIKE 'Industrie _'", (json.dumps(storage.INDUSTRIES),))
+    con = sqlite3.connect(storage.base.DB_FILE)
+    con.execute("UPDATE attributes SET type = 'multi', options = ? WHERE name LIKE 'Industrie _'", (json.dumps(storage.migrations.INDUSTRIES),))
     con.execute("DELETE FROM attributes WHERE name = 'KRITIS-Sektoren'")
     con.execute("DELETE FROM meta WHERE key = 'attributes_1_4'")
     for name in extra:
@@ -164,7 +164,7 @@ def test_ansprechpartner_aus_text(names, emails, expected):
 
 
 def test_ansprechpartner_und_email_werden_zusammengefuehrt(client):
-    con = sqlite3.connect(storage.DB_FILE)  # Stand vor 1.5.0
+    con = sqlite3.connect(storage.base.DB_FILE)  # Stand vor 1.5.0
     con.executescript("""
         UPDATE attributes SET type = 'text' WHERE name = 'Ansprechpartner';
         INSERT INTO attributes (name, type, required, options, position) VALUES ('E-Mail', 'text', 0, '[]', 3);

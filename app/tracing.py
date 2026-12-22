@@ -27,7 +27,7 @@ def enabled() -> bool:
     return _client is not None
 
 
-def content(value):
+def visible(value):
     """Inhalte nur übertragen, wenn LANGFUSE_LOG_CONTENT=true."""
     return value if config.LANGFUSE_LOG_CONTENT else "[ausgeblendet]"
 
@@ -73,6 +73,16 @@ def observe(name: str, as_type: str = "span", **kwargs):
         raise
     else:
         cm.__exit__(None, None, None)
+
+
+@contextmanager
+def traced(name: str, user, **metadata):
+    """Ein Trace je Aktion: wer, was, wie lange, Fehler. Werte nur mit LANGFUSE_LOG_CONTENT=true."""
+    content = metadata.pop("content", None)
+    with (as_user(user.name),
+          observe(name, input=visible(content) if content is not None else None,
+                          metadata={"role": user.role, **metadata}) as span):
+        yield span
 
 
 def flush():

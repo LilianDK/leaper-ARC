@@ -1,7 +1,8 @@
 // Umschalten zwischen Tabelle, Graph und Dokumenten
 import { $ } from "./dom.js";
 import { openPanel } from "./shares.js";
-import { isEditing, renderTable } from "./table.js";
+import { renderTable } from "./table.js";
+import { isEditing } from "./table-edit.js";
 import { filterDocuments, initDocuments, renderDue } from "./documents.js";
 import { initNotes } from "./notes.js";
 import { initGraph, renderGraph } from "./graph.js";
@@ -24,7 +25,10 @@ function show(name) {
 function showDocuments(partnerId) { filterDocuments(partnerId); show("documents"); }
 
 /** Nach geänderten Attributen neu geladene Daten auch in der gerade offenen Ansicht zeigen. */
-export function refreshView() { if (current === "graph") renderGraph(); else if (current === "documents") filterDocuments(null); }
+export function refreshView() {
+  if (current === "graph") renderGraph();
+  if (current === "documents") filterDocuments(null);
+}
 
 export function initViews() {
   $("tab-table").addEventListener("click", () => show("table"));

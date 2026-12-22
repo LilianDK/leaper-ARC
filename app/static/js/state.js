@@ -1,8 +1,12 @@
 // Gemeinsamer Zustand der Oberfläche
 
-export const TYPES = { text: "Text", number: "Zahl", date: "Datum", boolean: "Ja/Nein", select: "Auswahl", multi: "Mehrfachauswahl", links: "Links", contacts: "Personen" };
+/** Attributtypen, wie sie heißen */
+export const TYPES = {
+  text: "Text", number: "Zahl", date: "Datum", boolean: "Ja/Nein",
+  select: "Auswahl", multi: "Mehrfachauswahl", links: "Links", contacts: "Personen",
+};
 
-/** Typen mit mehreren Einträgen aus Bezeichnung und Ziel. key: Feld des Ziels */
+/** Attributtypen mit mehreren Einträgen aus Bezeichnung und Ziel. key: Feld des Ziels */
 export const PAIRS = {
   links: { key: "url", label: "Bezeichnung", target: "https://…" },
   contacts: { key: "email", label: "Name", target: "E-Mail" },
@@ -14,8 +18,12 @@ export const state = {
   removed: [],      // entfernte Attribute, nur für Admins gefüllt
   partners: [],
   shares: [],       // Beteiligungen: { parent, child, percent }, percent = null bei unbekanntem Anteil
-  me: { name: "", admin: false },
+  documents: [],    // Dokumentenablage: Links und Pfade, dazu ältere Dateien
   notes: [],
-  documents: [],    // Angaben zu den Dateien der Dokumentenablage
+  me: { name: "", admin: false },
   portalUrl: "/",
 };
+
+/** Spalten der Tabelle: ID, Stufe, alle Attribute, Konzern, Dokumente, Notizen, Geändert, Aktionen */
+export const columnCount = () => state.attributes.length + 7;
+export const attributeOf = (id) => state.attributes.find((a) => a.id === id);

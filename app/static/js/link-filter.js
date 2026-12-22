@@ -8,7 +8,7 @@ const MOST = 200;             // so viele Einträge zeigt die Liste, weitere fin
 let all = new Map();          // Schlüssel -> { attribute, label, count }
 const chosen = new Set();     // Schlüssel der gewählten Einträge
 
-const linkAttributes = () => state.attributes.filter((a) => a.type === "links");
+export const linkAttributes = () => state.attributes.filter((a) => a.type === "links");
 /** Gleiche Bezeichnung heißt gleicher Eintrag, unabhängig von Groß- und Kleinschreibung. */
 export const linkKey = (attributeId, name) => `a${attributeId}:${name.toLowerCase()}`;
 export const isChosen = (key) => !chosen.size || chosen.has(key);

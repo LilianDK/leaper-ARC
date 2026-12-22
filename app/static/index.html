@@ -28,6 +28,12 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/attributes.css">
+  <link rel="stylesheet" href="css/table.css">
+  <link rel="stylesheet" href="css/graph.css">
+  <link rel="stylesheet" href="css/documents.css">
+  <link rel="stylesheet" href="css/dialogs.css">
+  <link rel="stylesheet" href="css/leaper.css">
 </head>
 <body>
 <header class="topbar">
@@ -108,22 +114,22 @@
     </div>
 
     <div id="view-table">
-    <div class="results-head">
-      <div class="count"><strong id="partner-count">0</strong> Geschäftspartner</div>
-      <span class="spacer"></span>
-      <input id="search" class="input search" type="search" placeholder="Suchen" aria-label="Geschäftspartner suchen">
-      <button class="secondary" type="button" data-export="xlsx">Excel exportieren</button>
-      <button class="secondary" type="button" data-export="yaml">YAML exportieren</button>
-      <button id="partner-add" class="primary" type="button">+ Geschäftspartner</button>
-    </div>
-    <div id="table-wrap" class="table-wrap">
-      <table>
-        <thead id="partner-head"></thead>
-        <tbody id="partner-rows"></tbody>
-      </table>
-    </div>
-    <p id="table-more" class="hint" hidden>Weitere Einträge werden geladen …</p>
-    <p id="empty" class="hint" hidden></p>
+      <div class="results-head">
+        <div class="count"><strong id="partner-count">0</strong> Geschäftspartner</div>
+        <span class="spacer"></span>
+        <input id="search" class="input search" type="search" placeholder="Suchen" aria-label="Geschäftspartner suchen">
+        <button class="secondary" type="button" data-export="xlsx">Excel exportieren</button>
+        <button class="secondary" type="button" data-export="yaml">YAML exportieren</button>
+        <button id="partner-add" class="primary" type="button">+ Geschäftspartner</button>
+      </div>
+      <div id="table-wrap" class="table-wrap">
+        <table>
+          <thead id="partner-head"></thead>
+          <tbody id="partner-rows"></tbody>
+        </table>
+      </div>
+      <p id="table-more" class="hint" hidden>Weitere Einträge werden geladen …</p>
+      <p id="empty" class="hint" hidden></p>
     </div>
 
     <div id="view-graph" hidden>

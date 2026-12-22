@@ -24,7 +24,7 @@ def old_file(partner):
     """Hochgeladene Datei, wie 1.2.0 sie hinterlassen hat: Tabelle noch ohne Spalte url."""
     documents.DIRECTORY.mkdir()
     (documents.DIRECTORY / "abc.pdf").write_bytes(PDF)
-    con = sqlite3.connect(storage.DB_FILE)
+    con = sqlite3.connect(storage.base.DB_FILE)
     con.execute("ALTER TABLE documents DROP COLUMN url")
     con.execute("INSERT INTO documents (partner_id, kind, filename, stored_as, size, uploaded_at, uploaded_by) "
                 "VALUES (?, 'nda', 'böse Datei.pdf', 'abc.pdf', 12, '2026-12-22T00:00:00+00:00', 'test')", (partner,))

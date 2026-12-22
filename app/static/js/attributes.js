@@ -3,7 +3,8 @@ import { $, esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
 import { state, TYPES } from "./state.js";
 import { onOpen, setOpen } from "./accordion.js";
-import { isEditing, loadTable } from "./table.js";
+import { loadTable } from "./table.js";
+import { isEditing } from "./table-edit.js";
 import { refreshView } from "./views.js";
 
 let draft = [];    // Bearbeitungsstand, wird erst beim Speichern übernommen
