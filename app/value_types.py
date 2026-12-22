@@ -6,6 +6,7 @@ from decimal import Decimal
 from urllib.parse import urlsplit
 
 MAX_TEXT = 2000
+DOCUMENT_KINDS = {"nda": "NDA", "cooperation": "Kooperationsvertrag", "other": "Sonstiges"}  # wie in js/documents.js
 MAX_LINKS = 50
 MAX_CONTACTS = 50
 EMAIL = re.compile(r"[^\s@<>()\"',;:?]+@[^\s@<>()\"',;:?]+")

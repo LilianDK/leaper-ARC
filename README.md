@@ -15,7 +15,7 @@ Browser ──► leaper-ARC (FastAPI) ──► app-portal  /api/me   Wer ist a
 
 ## Rollen
 
-| Rolle in app-portal | Partner, Konzern, Dokumente und Graph sehen und pflegen, Excel, Release Notes lesen | Attribute verwalten, Release Notes pflegen |
+| Rolle in app-portal | Partner, Konzern, Dokumente und Graph sehen und pflegen, Export als Excel und YAML, Release Notes lesen | Attribute verwalten, Release Notes pflegen |
 |---|---|---|
 | `admin` | ja | ja |
 | `user` (z. B. der Nutzer „test“) | ja | nein |
@@ -94,6 +94,12 @@ fängt keine Klicks ab und bleibt weg, wenn im Betriebssystem „weniger Bewegun
 Das Info-Symbol neben der Versionsnummer öffnet die Release Notes. Admins legen dort Einträge aus Version, Datum und Text an und
 ändern oder löschen sie. Alle anderen lesen sie nur. Unten im Fenster steht der Stand des Images (`sha-…`).
 
+## Export
+
+„Excel exportieren“ und „YAML exportieren“ liefern immer alle Geschäftspartner, unabhängig von der Suche. Beide enthalten ID, Stufe, alle
+Attribute, die Beteiligungen und die Dokumente mit Art, Link oder Pfad und Ablaufdatum. In Excel stehen Beteiligungen und Dokumente auf
+eigenen Blättern, in YAML stehen die Dokumente beim Partner.
+
 ## Stufen
 
 Jeder Geschäftspartner bekommt automatisch eine Stufe. Sie folgt aus seinen Dokumenten und lässt sich nicht von Hand ändern:
@@ -106,7 +112,7 @@ Jeder Geschäftspartner bekommt automatisch eine Stufe. Sie folgt aus seinen Dok
 | Stein | alles andere |
 
 Abgelaufene Dokumente zählen nicht, solche ohne Ablaufdatum gelten als gültig. Läuft ein Vertrag ab, ändert sich die Stufe von selbst.
-Die Regel steht in `app/tiers.py` (Excel) und `app/static/js/tiers.js` (Oberfläche), die Farben in `theme.css`.
+Die Regel steht in `app/tiers.py` (Export) und `app/static/js/tiers.js` (Oberfläche), die Farben in `theme.css`.
 
 ## Dokumente
 
@@ -148,7 +154,7 @@ Tests: `python -m pytest -q`
 ## Tracing mit Langfuse
 
 Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
-`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `export-excel`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `export-excel`, `export-yaml`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
 
 Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
 Ohne Keys ist das Tracing aus.

@@ -7,7 +7,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from tiers import tiers
-from value_types import as_date, display
+from value_types import DOCUMENT_KINDS, as_date, display
 
 
 def _write(cell, value, kind: str) -> None:
@@ -56,6 +56,20 @@ def _shares_sheet(ws, attributes: list[dict], partners: list[dict], shares: list
     ws.freeze_panes = "A2"
 
 
+def _documents_sheet(ws, attributes: list[dict], partners: list[dict], documents: list[dict]) -> None:
+    names = {p["id"]: (p["number"], _label(p, attributes)) for p in partners}
+    columns = [("ID", 12), ("Geschäftspartner", 40), ("Art", 22), ("Bezeichnung", 40), ("Link oder Pfad", 60), ("Gültig bis", 14)]
+    for col, (title, width) in enumerate(columns, 1):
+        _head(ws, col, title)
+        ws.column_dimensions[get_column_letter(col)].width = width
+    for row, d in enumerate(documents, 2):
+        for col, text in enumerate((*names[d["partner_id"]], DOCUMENT_KINDS[d["kind"]], d["filename"], d["url"]), 1):
+            _write(ws.cell(row, col), text, "text")
+        _write(ws.cell(row, 6), d["valid_until"], "date")
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+
+
 def build_workbook(attributes: list[dict], partners: list[dict], shares: list[dict], documents: list[dict]) -> bytes:
     wb = Workbook()
     ws = wb.active
@@ -78,6 +92,7 @@ def build_workbook(attributes: list[dict], partners: list[dict], shares: list[di
     ws.freeze_panes = "D2"
     ws.auto_filter.ref = ws.dimensions
     _shares_sheet(wb.create_sheet("Beteiligungen"), attributes, partners, shares)
+    _documents_sheet(wb.create_sheet("Dokumente"), attributes, partners, documents)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

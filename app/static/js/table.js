@@ -17,6 +17,7 @@ let tier = new Map(); // Stufe je Partner, bei jedem Zeichnen neu berechnet
 let sort = { id: null, dir: 1 };  // id: ID des Attributs, "number" oder "tier"
 
 export const isEditing = () => editing !== null;
+const exportButtons = () => document.querySelectorAll("[data-export]");
 const isEmpty = (v) => v === null || v === undefined || v === "";
 
 // ---------- Werte anzeigen ----------
@@ -186,7 +187,7 @@ export function renderTable() {
   $("empty").textContent = !state.attributes.length ? "Es sind keine Attribute festgelegt. Ein Admin kann sie anlegen."
     : state.partners.length ? "Keine Treffer." : "Noch keine Geschäftspartner. Mit „+ Geschäftspartner“ den ersten anlegen.";
   $("partner-add").disabled = isEditing() || !state.attributes.length;
-  $("export").disabled = !state.partners.length;
+  for (const button of exportButtons()) button.disabled = !state.partners.length;
 }
 
 export async function loadTable() {
@@ -302,9 +303,9 @@ const actions = {
   reload: () => loadTable().catch(showError),
 };
 
-async function exportExcel() {
+async function exportFile(format) {
   try {
-    const { blob, name } = await api.exportExcel();
+    const { blob, name } = await api.exportFile(format);
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
     a.click();
     URL.revokeObjectURL(a.href);
@@ -340,5 +341,5 @@ export function initTable() {
   });
   $("search").addEventListener("input", () => { limit = PAGE; renderTable(); });
   $("partner-add").addEventListener("click", () => edit(null));
-  $("export").addEventListener("click", exportExcel);
+  for (const button of exportButtons()) button.addEventListener("click", () => exportFile(button.dataset.export));
 }
