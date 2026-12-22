@@ -209,6 +209,24 @@ tr.panel-row td { max-width: none; }
 .release-form textarea { resize: vertical; font: inherit; }
 .release-build { margin: var(--space-3) 0 0; font-family: var(--font-mono); font-size: var(--text-xs); }
 
+/* ---------- Notizen als Zettel ---------- */
+.notes { width: min(980px, calc(100vw - 32px)); height: 80vh; }
+.note-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; }
+.note-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-5); padding: var(--space-2) var(--space-2) var(--space-5); }
+.note { display: flex; flex-direction: column; min-height: 170px; padding: var(--space-4) var(--space-4) var(--space-3); background: var(--note); color: var(--on-note); box-shadow: 2px 5px 10px rgba(15, 31, 56, 0.25); transform: rotate(-0.8deg); }
+.note:nth-child(3n) { transform: rotate(0.9deg); }
+.note:nth-child(4n + 1) { transform: rotate(0.4deg); }
+.note:focus-within, .note:hover { transform: none; }
+.note p { flex: 1; margin: 0 0 var(--space-3); max-height: 260px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-2); font-size: var(--text-xs); color: var(--note-muted); }
+.note .link { font-size: inherit; color: var(--note-link); }
+.note .ghost { color: var(--on-note); }
+.note .note-partner { align-self: flex-start; margin-bottom: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.note-form { background: var(--note-new); }
+.note-form textarea { flex: 1; width: 100%; margin-bottom: var(--space-2); padding: 0; border: 0; outline: 0; resize: vertical; background: none; color: inherit; font: inherit; }
+.note-form textarea::placeholder { color: var(--note-muted); }
+.note-form:focus-within { outline: 2px solid var(--primary); }
+
 /* ---------- Leaper, der beim Pflegen der Maus folgt ---------- */
 .leaper { position: fixed; top: 0; left: 0; z-index: 30; width: 46px; height: 46px; pointer-events: none; }
 .leaper svg { display: block; overflow: visible; transform-origin: 50% 90%; fill: none; stroke: var(--primary); stroke-width: 2.400; stroke-linecap: round; stroke-linejoin: round; }

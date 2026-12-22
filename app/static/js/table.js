@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { PAIRS, state } from "./state.js";
 import { clearNotice, showError } from "./notice.js";
 import { documentCell } from "./documents.js";
+import { noteCell, noteMatches, notesOf } from "./notes.js";
 import { tierHtml, tiers } from "./tiers.js";
 import { closePanel, groupCell, isOpen, onPanelEvent, panelRow, togglePanel } from "./shares.js";
 
@@ -72,13 +73,15 @@ function changed(p) {
 }
 
 // ---------- Zeilen ----------
-const columnCount = () => state.attributes.length + 6;  // plus ID, Stufe, Konzern, Dokumente, Geändert, Aktionen
+const columnCount = () => state.attributes.length + 7;  // plus ID, Stufe, Konzern, Dokumente, Notizen, Geändert, Aktionen
 
 function partnerRow(p) {
   const cells = state.attributes.map((a) => cell(p, a)).join("");
   const off = editing ? "disabled" : "";
   const linked = state.shares.filter((s) => s.parent === p.id || s.child === p.id).length;
-  const question = linked ? `Mit ${linked} ${linked === 1 ? "Beteiligung" : "Beteiligungen"} löschen?` : "Löschen?";
+  const notes = notesOf(p.id).length;
+  const lost = [linked && `${linked} ${linked === 1 ? "Beteiligung" : "Beteiligungen"}`, notes && `${notes} ${notes === 1 ? "Notiz" : "Notizen"}`].filter(Boolean);
+  const question = lost.length ? `Mit ${lost.join(" und ")} löschen?` : "Löschen?";
   const actions = deleting === p.id
     ? `${question} <button class="primary" type="button" data-act="delete" data-id="${p.id}">Ja</button>
        <button class="ghost" type="button" data-act="keep">Nein</button>`
@@ -86,7 +89,7 @@ function partnerRow(p) {
        <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>`;
   const open = unfolded.has(p.id);
   const toggle = `<button class="fold" type="button" data-fold="${p.id}" aria-expanded="${open}" aria-label="${p.number} ${open ? "zuklappen" : "aufklappen"}">${open ? "▾" : "▸"}</button>`;
-  return `<tr class="${open ? "full" : "short"}${isOpen(p.id) ? " open" : ""}"><td class="number">${toggle}${p.number}</td><td>${tierHtml(tier.get(p.id))}</td>${cells}<td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`;
+  return `<tr class="${open ? "full" : "short"}${isOpen(p.id) ? " open" : ""}"><td class="number">${toggle}${p.number}</td><td>${tierHtml(tier.get(p.id))}</td>${cells}<td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="group">${noteCell(p.id)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`;
 }
 
 const viewRow = (p) => (p.id === editing?.id ? editRow() : partnerRow(p) + (isOpen(p.id) ? panelRow(p, columnCount()) : ""));
@@ -125,7 +128,7 @@ function editRow() {
   const cells = state.attributes.map((a) => `<td>${field(a)}</td>`).join("");
   const off = editing.busy ? "disabled" : "";
   const number = state.partners.find((p) => p.id === editing.id)?.number ?? '<span title="Wird beim Speichern vergeben">neu</span>';
-  const row = `<tr class="editing"><td class="number">${number}</td><td>${tier.has(editing.id) ? tierHtml(tier.get(editing.id)) : ""}</td>${cells}<td class="group"></td><td class="group"></td><td class="changed"></td><td class="actions">
+  const row = `<tr class="editing"><td class="number">${number}</td><td>${tier.has(editing.id) ? tierHtml(tier.get(editing.id)) : ""}</td>${cells}<td class="group"></td><td class="group"></td><td class="group"></td><td class="changed"></td><td class="actions">
     <button class="primary" type="button" data-act="save" ${off}>Speichern</button>
     <button class="ghost" type="button" data-act="cancel" ${off}>Abbrechen</button></td></tr>`;
   if (editing.losing) {
@@ -151,8 +154,9 @@ function compare(a, b, attribute) {
 
 function visible() {
   const term = $("search").value.trim().toLowerCase();
+  const noted = new Set(term ? state.notes.filter((n) => noteMatches(n, term)).map((n) => n.partner_id) : []);
   const found = state.partners.filter((p) => p.id === editing?.id || isOpen(p.id) || !term
-    || p.number.toLowerCase().includes(term) || tier.get(p.id).name.toLowerCase() === term || state.attributes.some((a) => plain(p.values[a.id], a.type).toLowerCase().includes(term)));
+    || p.number.toLowerCase().includes(term) || noted.has(p.id) || tier.get(p.id).name.toLowerCase() === term || state.attributes.some((a) => plain(p.values[a.id], a.type).toLowerCase().includes(term)));
   if (sort.id === "number") return found.sort((a, b) => sort.dir * (a.id - b.id));
   if (sort.id === "tier") return found.sort((a, b) => sort.dir * (tier.get(a.id).rank - tier.get(b.id).rank));
   const by = state.attributes.find((a) => a.id === sort.id);
@@ -176,7 +180,7 @@ export function renderTable() {
     const dir = sort.id === id ? sort.dir : 0;
     return `<th aria-sort="${dir ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${id}">${title}${dir ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
   };
-  $("partner-head").innerHTML = `<tr>${head("number", "ID")}${head("tier", "Stufe")}${state.attributes.map((a) => head(a.id, `${esc(a.name)}${a.required ? " *" : ""}`)).join("")}<th>Konzern</th><th>Dokumente</th><th>Geändert</th><th class="actions"></th></tr>`;
+  $("partner-head").innerHTML = `<tr>${head("number", "ID")}${head("tier", "Stufe")}${state.attributes.map((a) => head(a.id, `${esc(a.name)}${a.required ? " *" : ""}`)).join("")}<th>Konzern</th><th>Dokumente</th><th>Notizen</th><th>Geändert</th><th class="actions"></th></tr>`;
   $("partner-rows").innerHTML = (editing && editing.id === null ? editRow() : "")
     + rows.slice(0, limit).map(viewRow).join("");
   $("table-more").hidden = limit >= rows.length;
@@ -191,8 +195,8 @@ export function renderTable() {
 }
 
 export async function loadTable() {
-  const { revision, attributes, removed = [], partners, shares, documents } = await api.table();
-  Object.assign(state, { revision, attributes, removed, partners, shares, documents });
+  const { revision, attributes, removed = [], partners, shares, documents, notes } = await api.table();
+  Object.assign(state, { revision, attributes, removed, partners, shares, documents, notes });
   closePanel();
   editing = deleting = null;
   renderTable();
@@ -279,6 +283,7 @@ async function remove(id) {
   try {
     await api.deletePartner(id, partner.version);
     state.partners = state.partners.filter((p) => p.id !== id);
+    state.notes = state.notes.filter((n) => n.partner_id !== id);
     state.shares = state.shares.filter((s) => s.parent !== id && s.child !== id);
     if (isOpen(id)) closePanel();
     clearNotice();

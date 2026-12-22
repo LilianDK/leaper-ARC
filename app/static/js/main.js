@@ -21,7 +21,7 @@ try {
   $("portal-link").href = info.portal_url;
   $("version").textContent = `v${info.version}`;
 
-  const me = await api.me();
+  const me = state.me = await api.me();
   $("user-name").textContent = me.name;
   $("user-role").textContent = me.admin ? "Admin" : "";
   initReleases(info, me.admin);

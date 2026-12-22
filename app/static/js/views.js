@@ -3,6 +3,7 @@ import { $ } from "./dom.js";
 import { openPanel } from "./shares.js";
 import { isEditing, renderTable } from "./table.js";
 import { filterDocuments, initDocuments, renderDue } from "./documents.js";
+import { initNotes } from "./notes.js";
 import { initGraph, renderGraph } from "./graph.js";
 
 const NAMES = ["table", "graph", "documents"];
@@ -30,6 +31,7 @@ export function initViews() {
   $("tab-graph").addEventListener("click", () => show("graph"));
   $("tab-documents").addEventListener("click", () => showDocuments(null));
   initDocuments(renderTable);
+  initNotes(renderTable);
   initGraph((id) => {
     if (!isEditing()) openPanel(id);
     show("table");

@@ -1,4 +1,4 @@
-"""Attribute, Geschäftspartner, Beteiligungen, Release Notes und Angaben zu Dokumenten in einer SQLite-Datei im Datenordner.
+"""Attribute, Geschäftspartner, Beteiligungen, Notizen, Release Notes und Angaben zu Dokumenten in einer SQLite-Datei im Datenordner.
 
 Werte hängen an der ID des Attributs, nicht am Namen: Umbenennen verliert nichts. Entfernte Attribute werden nur
 ausgeblendet, ihre Werte bleiben erhalten und sind nach dem Wiederherstellen wieder da.
@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS documents (
   id INTEGER PRIMARY KEY AUTOINCREMENT, partner_id INTEGER NOT NULL, kind TEXT NOT NULL, filename TEXT NOT NULL,
   stored_as TEXT NOT NULL, size INTEGER NOT NULL, valid_until TEXT, uploaded_at TEXT NOT NULL, uploaded_by TEXT NOT NULL,
   url TEXT);
+CREATE TABLE IF NOT EXISTS notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, partner_id INTEGER NOT NULL, text TEXT NOT NULL, author TEXT NOT NULL,
+  created_at TEXT, updated_at TEXT, updated_by TEXT, revision INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS releases (
   id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, released_on TEXT NOT NULL, text TEXT NOT NULL,
   revision INTEGER NOT NULL DEFAULT 1);
@@ -67,6 +70,10 @@ class NotFound(Exception):
     pass
 
 
+class Forbidden(Exception):
+    """Angemeldet, aber ohne Recht an diesem Eintrag."""
+
+
 @contextmanager
 def _db():
     """Eine Transaktion. BEGIN IMMEDIATE, damit Prüfen und Schreiben nicht von anderen unterbrochen werden."""
@@ -105,6 +112,22 @@ def init() -> None:
         if con.execute("INSERT OR IGNORE INTO meta VALUES ('attributes_1_5', 1)").rowcount:
             _merge_contacts(con)
             _add_internal_contacts(con)
+        if con.execute("INSERT OR IGNORE INTO meta VALUES ('notes_1_6', 1)").rowcount:
+            _texts_to_notes(con)
+
+
+def _texts_to_notes(con) -> None:
+    """Seit 1.6.0 gibt es Notizen als Zettel. Bisherige Textfelder mit „Notiz“ im Namen werden je Partner zum ersten Zettel,
+    ohne Autor und Datum, weil beides nicht bekannt ist. Die Felder selbst bleiben als entfernte Attribute erhalten."""
+    old = [a for a in _active(con) if a["type"] == "text" and "notiz" in a["name"].casefold()]
+    rows = [(r["id"], json.loads(r["data"])) for r in con.execute("SELECT id, data FROM partners ORDER BY id").fetchall()]
+    for a in old:
+        con.execute("UPDATE attributes SET active = 0 WHERE id = ?", (a["id"],))
+        for partner_id, data in rows:
+            if text := data.get(str(a["id"])):
+                con.execute("INSERT INTO notes (partner_id, text, author) VALUES (?, ?, '')", (partner_id, text))
+    if old:
+        con.execute("UPDATE meta SET value = value + 1 WHERE key = 'revision'")
 
 
 def _add_internal_contacts(con) -> None:
@@ -288,7 +311,8 @@ def load_table() -> dict:
         schema = _schema(con)
         rows = con.execute("SELECT * FROM partners ORDER BY id").fetchall()
         return {**schema, "partners": [_partner(r, schema["attributes"]) for r in rows], "shares": _shares(con),
-                "documents": [_document(r) for r in con.execute("SELECT * FROM documents ORDER BY id")]}
+                "documents": [_document(r) for r in con.execute("SELECT * FROM documents ORDER BY id")],
+                "notes": [dict(r) for r in con.execute("SELECT * FROM notes ORDER BY id")]}
 
 
 def _merge(attributes: list[dict], data: dict, values: dict) -> dict:
@@ -359,6 +383,7 @@ def delete_partner(partner_id: int, version: int) -> None:
             raise Invalid("Zu diesem Geschäftspartner sind Dokumente hinterlegt. Bitte zuerst die Dokumente löschen.")
         con.execute("DELETE FROM partners WHERE id = ?", (partner_id,))
         con.execute("DELETE FROM shares WHERE parent = ? OR child = ?", (partner_id, partner_id))
+        con.execute("DELETE FROM notes WHERE partner_id = ?", (partner_id,))
 
 
 # ---------- Beteiligungen (Mutter -> Tochter) ----------
@@ -439,6 +464,43 @@ def delete_document(document_id: int) -> str:
         stored_as = _get_document(con, document_id)["stored_as"]
         con.execute("DELETE FROM documents WHERE id = ?", (document_id,))
         return stored_as
+
+
+# ---------- Notizen ----------
+def _get_note(con, note_id: int) -> dict:
+    row = con.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
+    if row is None:
+        raise NotFound("Diese Notiz gibt es nicht mehr.")
+    return dict(row)
+
+
+def _check_note(con, note_id: int, revision: int, user: str, admin: bool) -> None:
+    row = _get_note(con, note_id)
+    if not admin and row["author"] != user:
+        raise Forbidden("Diese Notiz kann nur ändern, wer sie geschrieben hat, oder ein Admin.")
+    if row["revision"] != revision:
+        raise Conflict("Diese Notiz wurde inzwischen geändert. Bitte die Seite neu laden.")
+
+
+def create_note(partner_id: int, text: str, user: str) -> dict:
+    with _db() as con:
+        _get(con, partner_id)
+        cur = con.execute("INSERT INTO notes (partner_id, text, author, created_at) VALUES (?, ?, ?, ?)", (partner_id, text, user, _now()))
+        return _get_note(con, cur.lastrowid)
+
+
+def update_note(note_id: int, revision: int, text: str, user: str, admin: bool) -> dict:
+    with _db() as con:
+        _check_note(con, note_id, revision, user, admin)
+        con.execute("UPDATE notes SET text = ?, updated_at = ?, updated_by = ?, revision = revision + 1 WHERE id = ?",
+                    (text, _now(), user, note_id))
+        return _get_note(con, note_id)
+
+
+def delete_note(note_id: int, revision: int, user: str, admin: bool) -> None:
+    with _db() as con:
+        _check_note(con, note_id, revision, user, admin)
+        con.execute("DELETE FROM notes WHERE id = ?", (note_id,))
 
 
 # ---------- Release Notes ----------

@@ -54,6 +54,21 @@
   <p id="release-build" class="release-build"></p>
 </dialog>
 
+<dialog id="notes" class="releases notes" aria-labelledby="note-title">
+  <div class="releases-head">
+    <h2 id="note-title">Notizen</h2>
+    <button id="note-close" class="icon" type="button" title="Schließen" aria-label="Schließen">✕</button>
+  </div>
+  <div class="note-tools">
+    <input id="note-search" class="input search" type="search" placeholder="Notizen durchsuchen" aria-label="Notizen durchsuchen">
+    <label class="graph-option"><input id="note-all" type="checkbox"> Alle Geschäftspartner</label>
+    <span class="hint"><strong id="note-count">0</strong> Notizen</span>
+  </div>
+  <div id="note-msg" class="msg" role="alert"></div>
+  <div id="note-list" class="note-list"></div>
+  <p id="note-empty" class="hint" hidden></p>
+</dialog>
+
 <main class="layout">
   <div class="page-head">
     <h1>Geschäftspartner</h1>
