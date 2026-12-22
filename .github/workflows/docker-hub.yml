@@ -94,18 +94,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0   # die Historie zeigt, welcher Stand der neuere ist
       - name: Image-Tag in values.yaml und values-prod.yaml aktualisieren
         env:
           CHART: charts/leaper-arc
           REPO: docker.io/${{ env.DOCKERHUB_USERNAME }}/leaper-arc
         run: |
           export TAG="sha-${GITHUB_SHA::7}"
-          for f in "$CHART/values.yaml" "$CHART/values-prod.yaml"; do
-            yq -i '.image.tag = strenv(TAG) | .image.repository = strenv(REPO)' "$f"
-          done
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$CHART"
-          git diff --cached --quiet || git commit -m "deploy: leaper-arc ${TAG}"
-          git pull --rebase
-          git push
+          # Mehrere Merges kurz nacheinander laufen gleichzeitig. Deshalb immer vom neuesten main ausgehen und bei
+          # einem Zusammenstoß neu beginnen. Ist schon ein neuerer Stand eingetragen, bleibt er stehen.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            current=$(yq '.image.tag' "$CHART/values-prod.yaml")
+            if git merge-base --is-ancestor "$GITHUB_SHA" "${current#sha-}" 2>/dev/null; then
+              echo "Eingetragen ist bereits ${current}, das enthält ${TAG}."
+              exit 0
+            fi
+            for f in "$CHART/values.yaml" "$CHART/values-prod.yaml"; do
+              yq -i '.image.tag = strenv(TAG) | .image.repository = strenv(REPO)' "$f"
+            done
+            git add "$CHART"
+            git commit -m "deploy: leaper-arc ${TAG}"
+            git push origin HEAD:main && exit 0
+            sleep $((attempt * 3))
+          done
+          exit 1
