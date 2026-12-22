@@ -11,6 +11,7 @@ Aufbau:
   excel.py        Excel-Dateien bauen
   yaml_export.py  YAML-Datei bauen
   tracing.py      optionales Langfuse-Tracing
+  release_notes/  Release Notes, die mit der App kommen, je Version eine Datei
   static/         Oberfläche (Aussehen: static/css/theme.css)
 """
 import os

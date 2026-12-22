@@ -1,0 +1,145 @@
+2026-12-22
+
+ZUSAMMENFASSUNG
+
+leaper-ARC ist die gemeinsame Ablage für Geschäftspartner. Eine Tabelle zeigt Stammdaten, Kontakte, Verträge und Notizen, ein Graph die Verbindungen zwischen Industrien, Konzernen und OPIDs. Welche Felder es gibt, legt der Admin selbst fest.
+Neu in 1.8.0: Jede Version bringt ihre Release Note selbst mit. Außerdem wurde der Code aufgeräumt, an Bedienung und Daten ändert sich dadurch nichts.
+
+Es folgen alle Funktionen als User Stories, so wie man sie einer Entwicklung in Auftrag geben würde. „Nutzer“ sind alle angemeldeten Personen, auch Admins. Die Punkte darunter sind die Abnahmekriterien.
+
+
+1. ANMELDUNG UND ROLLEN
+
+1.1 Als Nutzer möchte ich mich über das app-portal anmelden, damit ich kein eigenes Passwort für leaper-ARC brauche.
+- Name und Rolle kommen aus dem Portal.
+- Ohne gültige Anmeldung oder ohne erreichbares Portal gibt es keinen Zugriff.
+
+1.2 Als Admin möchte ich allein die Felder der Tabelle und die Release Notes pflegen, damit der Aufbau einheitlich bleibt.
+- Partner, Konzerne, Dokumente und Notizen pflegen alle Nutzer.
+
+
+2. GESCHÄFTSPARTNER
+
+2.1 Als Nutzer möchte ich Geschäftspartner direkt in der Tabelle anlegen, ändern und löschen, damit die Pflege schnell geht.
+- Enter speichert, Escape bricht ab.
+- Fehler stehen an der Zeile, die Eingaben bleiben erhalten.
+- Vor dem Löschen fragt die App nach und nennt Beteiligungen und Notizen, die mit gelöscht werden.
+- Partner mit Dokumenten lassen sich erst löschen, wenn die Dokumente entfernt sind.
+
+2.2 Als Nutzer möchte ich zu jedem Eintrag eine eindeutige ID wie leaper-001, damit ich ihn sicher benennen kann.
+- Die App vergibt die ID fortlaufend. Sie ist nicht änderbar und wird nie ein zweites Mal vergeben.
+
+2.3 Als Nutzer möchte ich jeden Eintrag einzeilig sehen und bei Bedarf aufklappen, damit die Tabelle auch bei vielen Einträgen übersichtlich bleibt.
+- Mehrere OPIDs stehen zugeklappt als Anzahl da, bei Personen der erste Name.
+- Weitere Zeilen lädt die Tabelle beim Scrollen nach.
+
+2.4 Als Nutzer möchte ich suchen und nach ID, Stufe und jedem Feld sortieren, damit ich Partner schnell finde.
+- Die Suche umfasst alle Felder, ID, Stufe und Notizen.
+
+2.5 Als Nutzer möchte ich gewarnt werden, wenn jemand denselben Eintrag inzwischen geändert hat, damit keine Änderung verloren geht.
+- Letzte Änderung und Person stehen in der Zeile.
+
+
+3. FELDER FESTLEGEN
+
+3.1 Als Admin möchte ich Felder anlegen, umbenennen, sortieren und entfernen, damit die Tabelle zu unserem Bedarf passt.
+- Typen: Text, Zahl, Datum, Ja/Nein, Auswahl, Mehrfachauswahl, Links, Personen. Jedes Feld kann Pflichtfeld sein.
+- Umbenennen und Sortieren ändert keine Werte.
+- Entfernte Felder lassen sich mit ihren Werten wiederherstellen.
+- Typ oder Auswahlwerte ändern sich nur, wenn alle vorhandenen Werte dazu passen.
+
+3.2 Als Admin möchte ich ein Feld nur bei „Ja“ in einem anderen Feld ausfüllbar machen, damit zum Beispiel KRITIS-Sektoren nur bei einer bestimmten Domäne möglich sind.
+- Wird „Ja“ zurückgenommen, warnt die App, bevor sie Werte entfernt.
+- Ältere Werte, die gegen die Regel verstoßen, bleiben stehen und sind markiert.
+
+3.3 Als Nutzer möchte ich je Partner mehrere OPIDs mit Link hinterlegen, damit ich direkt zum Vorgang komme.
+
+3.4 Als Nutzer möchte ich mehrere Ansprechpartner und interne Kontakte mit E-Mail hinterlegen, damit klar ist, wer zuständig ist.
+- Ein Klick auf die Adresse öffnet eine neue E-Mail.
+
+
+4. STUFEN
+
+4.1 Als Nutzer möchte ich je Partner automatisch eine Stufe sehen, damit ich den Stand der Zusammenarbeit erkenne.
+- Platin: mindestens ein gültiger Kooperationsvertrag.
+- Gold: mindestens drei gültige NDAs.
+- Silber: ein oder zwei gültige NDAs.
+- Stein: alles andere.
+- Abgelaufene Dokumente zählen nicht. Die Stufe lässt sich nicht von Hand ändern.
+
+
+5. DOKUMENTE
+
+5.1 Als Nutzer möchte ich NDAs, Kooperationsverträge und sonstige Dokumente als Link oder Pfad hinterlegen, damit ich sie beim Partner wiederfinde.
+- Links öffnen sich in einem neuen Tab, Pfade lassen sich kopieren.
+- Die Liste lässt sich nach Partner filtern.
+
+5.2 Als Nutzer möchte ich ein Ablaufdatum hinterlegen und rechtzeitig sehen, was abläuft, damit kein Vertrag unbemerkt endet.
+- Ab 90 Tagen vor Ablauf und danach ist das Dokument markiert. Der Reiter zeigt die Anzahl.
+- Ohne Datum gilt das Dokument als unbefristet.
+
+
+6. NOTIZEN
+
+6.1 Als Nutzer möchte ich Notizen als Zettel in einem eigenen Fenster anheften, damit die Tabelle kurz bleibt.
+- Autor und Datum setzt die App.
+- Ändern und löschen kann nur, wer die Notiz geschrieben hat, und ein Admin.
+
+6.2 Als Nutzer möchte ich Notizen nach Text, Autor und Datum durchsuchen, damit ich Absprachen wiederfinde.
+- Die Suche geht über einen oder alle Partner.
+
+
+7. KONZERNE
+
+7.1 Als Nutzer möchte ich Mütter und Töchter mit Anteil in Prozent verknüpfen, damit Konzerne sichtbar werden.
+- Eine Tochter kann mehrere Mütter haben, zusammen höchstens 100 %.
+- Der Anteil darf unbekannt bleiben. Kreise sind nicht möglich.
+
+7.2 Als Nutzer möchte ich über mehrere Ebenen den durchgerechneten Anteil sehen, damit ich die tatsächliche Beteiligung kenne.
+
+
+8. GRAPH
+
+8.1 Als Nutzer möchte ich die Beziehungen als Hierarchie aus durchscheinenden Ebenen sehen, damit ich Zusammenhänge auf einen Blick erkenne.
+- Ebenen: Industrien, KRITIS-Sektoren, Mütter, Töchter, Enkel und weitere Stufen, OPIDs.
+- Ebenen lassen sich ein- und ausblenden, der Ausschnitt zoomen und verschieben.
+
+8.2 Als Nutzer möchte ich die beiden Industrien als gleichrangige Säulen sehen, damit ich erkenne, wer zu welcher oder zu beiden gehört.
+- Unternehmen aus beiden stehen in der Mitte.
+- Die Säulen sind die ersten beiden Ja/Nein-Felder. Ihre Namen vergibt der Admin.
+
+8.3 Als Nutzer möchte ich einen Knoten anklicken, damit seine Verbindungen hervorgehoben werden.
+- Von dort geht es zum Partner in der Tabelle.
+
+8.4 Als Nutzer möchte ich nach einer oder mehreren OPIDs filtern, damit ich nur die beteiligten Unternehmen sehe.
+
+
+9. EXPORT
+
+9.1 Als Nutzer möchte ich alle Partner als Excel oder YAML exportieren, damit ich sie anderswo weiterverwenden kann.
+- Enthalten sind ID, Stufe, alle Felder, Beteiligungen, Dokumente und Notizen.
+
+9.2 Als Nutzer möchte ich zu einer OPID alle Kontakte mit E-Mail als Excel ziehen, damit ich alle Beteiligten anschreiben kann.
+- Unternehmen ohne Kontakt stehen gekennzeichnet in der Liste.
+
+
+10. OBERFLÄCHE
+
+10.1 Als Nutzer möchte ich über das Info-Symbol die Release Notes lesen, damit ich weiß, was neu ist.
+- Jede Version bringt ihren Eintrag mit. Admins können Einträge ergänzen, ändern und löschen.
+
+10.2 Als Nutzer möchte ich zwischen heller und dunkler Ansicht wechseln, damit ich angenehm arbeiten kann.
+- Der Browser merkt sich die Wahl. Die App ist auch auf dem Handy bedienbar.
+
+10.3 Als Nutzer möchte ich beim Pflegen von einem kleinen Leaper begleitet werden, damit die Arbeit mehr Spaß macht.
+- Er folgt der Maus, stört keine Klicks und bleibt bei „weniger Bewegung“ weg.
+- Im Hintergrund sind Roboter-Heuschrecken zu sehen, die blaue Heuschrecke ist das Symbol im Browser-Tab.
+
+
+11. BETRIEB
+
+11.1 Als Betrieb möchte ich, dass jede Änderung nach grünen Tests automatisch ausgeliefert wird, damit neue Versionen ohne Handarbeit im Cluster ankommen.
+- Weg: GitHub, Docker Hub, Argo CD.
+
+11.2 Als Betrieb möchte ich Änderungen und Exporte in Langfuse nachvollziehen, damit ich Fehler und Nutzung sehe.
+- Inhalte der Partner werden in der Voreinstellung nicht übertragen. Ohne Zugangsdaten ist das Tracing aus.

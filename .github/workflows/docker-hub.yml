@@ -2,7 +2,7 @@
 # Einmalig in GitHub unter Settings > Secrets and variables > Actions anlegen:
 #   DOCKERHUB_USERNAME  Docker-Hub-Benutzername (optional, Standard siehe env unten)
 #   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write")
-# Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.7.2 (Tag "1.7.2").
+# Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.8.0 (Tag "1.8.0").
 # Danach schreibt er Image-Namen und Tag in charts/leaper-arc/values-prod.yaml -> Argo CD synct (GitOps).
 # Jeder Build erzeugt eine SBOM (Liste aller enthaltenen Pakete): am Image und als Datei beim Workflow-Lauf.
 name: Docker Hub
