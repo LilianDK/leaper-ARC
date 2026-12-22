@@ -84,11 +84,16 @@ tbody tr:hover { background: var(--surface-2); }
 tbody tr.editing { background: var(--surface-2); }
 tbody tr.editing td { padding: var(--space-2) 6px; min-width: 150px; }
 tbody tr.editing td:first-child { box-shadow: inset var(--accent-bar) 0 0 var(--primary); padding-left: 10px; }
-/* Lange Texte und mehrere Links eingeklappt */
-.long:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-.long.open, tbody tr.editing textarea[rows="5"] { min-width: 320px; } /* aufgeklappt breiter statt sehr hoch */
-button.more { font-size: var(--text-sm); }
-details.links summary { cursor: pointer; color: var(--link); white-space: nowrap; }
+/* Einträge sind einzeilig, bis man sie aufklappt */
+tr.short td { max-width: 240px; padding-top: 5px; padding-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+tr.short td.group { max-width: 260px; }
+tr.short td.group .link { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr.short td.actions { overflow: visible; }
+.line { display: block; }
+tr.short .line { display: inline; }
+tr.short .line + .line::before { content: " · "; }
+.long, tbody tr.editing textarea[rows="5"] { min-width: 320px; } /* aufgeklappt breiter statt sehr hoch */
+button.fold { padding: 0 6px 0 0; border: 0; background: none; color: var(--primary); }
 tbody tr.editing textarea { display: block; min-height: 0; max-height: 40vh; resize: vertical; field-sizing: content; line-height: 1.500; }
 td.number, tbody tr.editing td.number { min-width: 0; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--muted); }
 .changed { font-size: var(--text-sm); color: var(--muted); white-space: nowrap; }
@@ -140,14 +145,16 @@ tr.panel-row td { max-width: none; }
 #graph text { fill: var(--text); font-size: 12px; text-anchor: middle; }
 #graph [data-key] { cursor: pointer; outline: none; }
 #graph .plane { stroke-width: 1.200; fill-opacity: 0.13; stroke-opacity: 0.55; }
-#graph :is(.group-plane, .pillar-a-plane) { fill: var(--primary); stroke: var(--primary); }
+#graph .group-plane { fill: var(--neutral); stroke: var(--neutral); }
+#graph .pillar-a-plane { fill: var(--primary); stroke: var(--primary); }
 #graph .pillar-b-plane { fill: var(--second); stroke: var(--second); }
 #graph .partner-plane { fill: var(--link); stroke: var(--link); fill-opacity: 0.08; }
 #graph .link-plane { fill: var(--muted); stroke: var(--muted); }
 #graph .plane-title { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; }
 #graph .zone-title { fill: var(--muted); font-size: 11px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
 #graph text.plane-title { text-anchor: start; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
-#graph .group rect { fill: var(--primary); }
+#graph .group rect { fill: var(--neutral); }
+#graph .group.first rect { fill: var(--primary); }
 #graph .group.second rect { fill: var(--second); }
 #graph .group text { fill: var(--on-primary); font-weight: var(--weight-bold); }
 #graph .link rect { fill: var(--surface-2); stroke: var(--muted); stroke-width: 1.200; }
@@ -165,7 +172,7 @@ tr.panel-row td { max-width: none; }
 
 /* ---------- Dokumente ---------- */
 .doc-form { padding-top: 0; border-top: 0; }
-.doc-form :is(input[type="file"], input[type="url"]) { width: auto; flex: 1 1 220px; }
+.doc-form [name="url"] { width: auto; flex: 1 1 220px; }
 .expiry { display: inline-block; padding: 0 6px; border: var(--border-width) solid var(--line); border-radius: 3px; font-size: var(--text-xs); white-space: nowrap; color: var(--muted); }
 .expiry.soon { border-color: var(--warn); color: var(--text); }
 .expiry.expired { border-color: var(--expired); color: var(--expired); font-weight: var(--weight-bold); }
@@ -199,3 +206,5 @@ tr.panel-row td { max-width: none; }
 .leaper .fill { fill: var(--surface); }
 .leaper .solid { fill: var(--primary); stroke: none; }
 .leaper .shine { fill: var(--surface); stroke: none; }
+
+.path { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); overflow-wrap: anywhere; }

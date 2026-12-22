@@ -42,13 +42,18 @@ DEFAULT_ATTRIBUTES = [
     ("Ort", "text", False, []),
 ]
 # Seit 1.1.0. Kommen auch in vorhandene Installationen, aber nur einmal: Danach entscheidet der Admin.
-INDUSTRIES = ["Automobil", "Energie", "Finanzen", "Gesundheit", "Handel", "IT und Telekommunikation", "Logistik",
-              "Maschinenbau", "Öffentlicher Sektor"]
 ATTRIBUTES_1_1 = [
-    ("Industrie A", "multi", False, INDUSTRIES),  # Platzhalternamen, der Admin benennt beide um
-    ("Industrie B", "multi", False, INDUSTRIES),
+    ("Industrie A", "boolean", False, []),  # Platzhalternamen, der Admin benennt beide um
+    ("Industrie B", "boolean", False, []),
     ("OPID", "links", False, []),
 ]
+# Bis 1.3.0 waren Industrie A und B Mehrfachauswahlen mit diesen Branchen
+INDUSTRIES = ["Automobil", "Energie", "Finanzen", "Gesundheit", "Handel", "IT und Telekommunikation", "Logistik",
+              "Maschinenbau", "Öffentlicher Sektor"]
+# Seit 1.4.0. Sektoren nach § 4 Abs. 1 KRITIS-Dachgesetz, der Admin kann die Liste ändern
+KRITIS = ("KRITIS-Sektoren", "multi", False, [
+    "Energie", "Transport und Verkehr", "Finanzwesen", "Sozialversicherung und Grundsicherung", "Gesundheitswesen", "Wasser",
+    "Ernährung", "Informationstechnik und Telekommunikation", "Weltraum", "Siedlungsabfallentsorgung"])
 
 
 class Conflict(Exception):
@@ -92,6 +97,34 @@ def init() -> None:
             _add_defaults(con, DEFAULT_ATTRIBUTES)
         if con.execute("INSERT OR IGNORE INTO meta VALUES ('attributes_1_1', 1)").rowcount:
             _add_defaults(con, ATTRIBUTES_1_1)
+        if con.execute("INSERT OR IGNORE INTO meta VALUES ('attributes_1_4', 1)").rowcount:
+            _industries_to_boolean(con)
+            if not any("kritis" in a["name"].casefold() for a in _attributes(con)):  # auch kein selbst angelegtes
+                _add_defaults(con, [KRITIS])
+
+
+def _industries_to_boolean(con) -> None:
+    """Industrie A und B sind ab 1.4.0 Ja/Nein. Wer dort Branchen eingetragen hatte, bekommt „Ja“.
+
+    Die Branchen selbst bleiben in einem ausgeblendeten Attribut erhalten, das der Admin wiederherstellen kann.
+    """
+    old = [a for a in _active(con) if a["type"] == "multi" and "kritis" not in a["name"].casefold()
+           and (a["name"].casefold() in ("industrie a", "industrie b") or a["options"] == INDUSTRIES)][:2]
+    for a in old:
+        rows = [(r["id"], json.loads(r["data"])) for r in con.execute("SELECT id, data FROM partners").fetchall()]
+        used = [(partner_id, data) for partner_id, data in rows if data.get(str(a["id"]))]
+        if not used:
+            con.execute("UPDATE attributes SET type = 'boolean', options = '[]' WHERE id = ?", (a["id"],))
+            continue
+        position = con.execute("SELECT position FROM attributes WHERE id = ?", (a["id"],)).fetchone()["position"]
+        con.execute("UPDATE attributes SET name = ?, active = 0 WHERE id = ?", (f"{a['name']} (Branchen)", a["id"]))
+        new = _insert_attribute(con, {**a, "type": "boolean", "options": []}, position)
+        for partner_id, data in used:
+            data[str(new)] = True
+            con.execute("UPDATE partners SET data = ?, version = version + 1 WHERE id = ?",
+                        (json.dumps(data, ensure_ascii=False), partner_id))
+    if old:
+        con.execute("UPDATE meta SET value = value + 1 WHERE key = 'revision'")
 
 
 def _add_defaults(con, defaults: list[tuple]) -> None:
@@ -104,9 +137,9 @@ def _add_defaults(con, defaults: list[tuple]) -> None:
 
 
 # ---------- Attribute ----------
-def _insert_attribute(con, a: dict, position: int) -> None:
-    con.execute("INSERT INTO attributes (name, type, required, options, position) VALUES (?, ?, ?, ?, ?)",
-                (a["name"], a["type"], a["required"], json.dumps(a["options"], ensure_ascii=False), position))
+def _insert_attribute(con, a: dict, position: int) -> int:
+    return con.execute("INSERT INTO attributes (name, type, required, options, position) VALUES (?, ?, ?, ?, ?)",
+                       (a["name"], a["type"], a["required"], json.dumps(a["options"], ensure_ascii=False), position)).lastrowid
 
 
 def _attributes(con) -> list[dict]:
@@ -305,17 +338,6 @@ def delete_share(parent: int, child: int) -> list[dict]:
 
 
 # ---------- Dokumente (die Dateien selbst liegen in documents.py) ----------
-# Diese Arten werden als Link hinterlegt, alle anderen als Datei. NDA-Dateien aus der Zeit vor 1.3.0 bleiben bestehen.
-LINK_KINDS = {"nda"}
-
-
-def _check_kind(kind: str, url: str | None) -> None:
-    if kind in LINK_KINDS and url is None:
-        raise Invalid("Ein NDA wird als Link hinterlegt, nicht als Datei.")
-    if kind not in LINK_KINDS and url is not None:
-        raise Invalid("Nur ein NDA wird als Link hinterlegt, alles andere als Datei.")
-
-
 def _document(row) -> dict:
     return {k: row[k] for k in ("id", "partner_id", "kind", "filename", "size", "valid_until", "uploaded_at", "uploaded_by", "url")}
 
@@ -327,23 +349,19 @@ def _get_document(con, document_id: int):
     return row
 
 
-def add_document(partner_id: int, kind: str, filename: str, stored_as: str, size: int, valid_until: str | None,
-                 user: str, url: str | None = None) -> dict:
-    """Datei (stored_as) oder Link (url, dann ist stored_as leer)."""
-    _check_kind(kind, url)
+def add_document(partner_id: int, kind: str, name: str, valid_until: str | None, user: str, url: str) -> dict:
+    """url: Link oder Pfad. stored_as und size füllten nur die bis 1.3.0 hochgeladenen Dateien."""
     with _db() as con:
         _get(con, partner_id)
         cur = con.execute("INSERT INTO documents (partner_id, kind, filename, stored_as, size, valid_until, uploaded_at, "
-                          "uploaded_by, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                          (partner_id, kind, filename, stored_as, size, valid_until, _now(), user, url))
+                          "uploaded_by, url) VALUES (?, ?, ?, '', 0, ?, ?, ?, ?)",
+                          (partner_id, kind, name, valid_until, _now(), user, url))
         return _document(_get_document(con, cur.lastrowid))
 
 
 def update_document(document_id: int, kind: str, valid_until: str | None) -> dict:
     with _db() as con:
-        row = _get_document(con, document_id)
-        if kind != row["kind"]:
-            _check_kind(kind, row["url"])
+        _get_document(con, document_id)
         con.execute("UPDATE documents SET kind = ?, valid_until = ? WHERE id = ?", (kind, valid_until, document_id))
         return _document(_get_document(con, document_id))
 

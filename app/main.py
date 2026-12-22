@@ -4,17 +4,17 @@ Aufbau:
   portal.py       Anmeldung und Rolle aus app-portal
   storage.py      Attribute, Geschäftspartner, Beteiligungen und Release Notes speichern (SQLite)
   value_types.py  Werte je Attributtyp prüfen
-  documents.py    Dateien der Dokumentenablage
+  documents.py    Links und Pfade der Dokumentenablage, dazu ältere Dateien
   excel.py        Excel-Datei bauen
   tracing.py      optionales Langfuse-Tracing
   static/         Oberfläche (Aussehen: static/css/theme.css)
 """
 import os
 from contextlib import asynccontextmanager, contextmanager
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -23,7 +23,7 @@ import documents
 import storage
 import tracing
 from excel import build_workbook
-from models import AttributesIn, DocumentIn, DocumentKind, DocumentLinkIn, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
+from models import AttributesIn, DocumentIn, DocumentNew, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
 from portal import User, admin_user, current_user
 
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
@@ -140,23 +140,9 @@ def delete_share(parent: int, child: int, user: User = Depends(current_user)):
 
 # ---------- Dokumente (alle angemeldeten Nutzer) ----------
 @app.post("/api/documents", status_code=201)
-def post_document(partner_id: int = Form(), kind: DocumentKind = Form(), valid_until: date | None = Form(None),
-                  file: UploadFile = File(), user: User = Depends(current_user)):
-    content = file.file.read(documents.MAX_BYTES + 1)
-    if len(content) > documents.MAX_BYTES:
-        raise HTTPException(413, f"Datei größer als {config.MAX_UPLOAD_MB} MB.")
-    # Der Inhalt der Datei geht nie an Langfuse, der Dateiname nur mit LANGFUSE_LOG_CONTENT=true
-    with traced("upload-document", user, content={"filename": file.filename}, partner_id=partner_id, kind=kind,
-                bytes=len(content)):
-        return documents.save(partner_id, kind, valid_until and valid_until.isoformat(), file.filename or "", content,
-                              user.name)
-
-
-@app.post("/api/documents/link", status_code=201)
-def post_document_link(body: DocumentLinkIn, user: User = Depends(current_user)):
-    with traced("link-document", user, content={"url": body.url}, partner_id=body.partner_id, kind=body.kind):
-        return documents.save_link(body.partner_id, body.kind, body.valid_until and body.valid_until.isoformat(), body.url,
-                                   user.name)
+def post_document(body: DocumentNew, user: User = Depends(current_user)):
+    with traced("add-document", user, content={"url": body.url}, partner_id=body.partner_id, kind=body.kind):
+        return documents.add(body.partner_id, body.kind, body.valid_until and body.valid_until.isoformat(), body.url, user.name)
 
 
 @app.put("/api/documents/{document_id}")

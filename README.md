@@ -9,7 +9,7 @@ es gibt, legen Admins in der Oberfläche fest. Aussehen und Technik folgen
 ```
 Browser ──► leaper-ARC (FastAPI) ──► app-portal  /api/me   Wer ist angemeldet, welche Rolle?
                   ├── SQLite-Datei im Datenordner          Attribute, Partner, Beteiligungen
-                  ├── Ordner documents/                    Dateien der Dokumentenablage
+                  ├── Ordner documents/                    Bis 1.3.0 hochgeladene Dokumente
                   └── Langfuse (optional)                  ein Trace je Änderung
 ```
 
@@ -38,8 +38,9 @@ Fehlt die Bezeichnung, wird das Ende des Links verwendet.
 Zusätzlich hat jeder Geschäftspartner eine feste **ID** wie `leaper-001`. Die App vergibt sie beim Anlegen fortlaufend. Sie lässt sich
 nicht ändern und wird auch nach dem Löschen nicht erneut vergeben. Einträge aus älteren Versionen haben ihre ID nach dem Update sofort.
 
-Lange Texte zeigt die Tabelle auf drei Zeilen gekürzt, „mehr“ klappt sie auf. Hat ein Partner mehrere Links, steht dort nur die
-Anzahl, ein Klick zeigt die einzelnen. Beim Bearbeiten macht Umschalt+Enter eine neue Zeile, Enter speichert.
+In der Tabelle ist jeder Eintrag einzeilig, längere Werte sind abgeschnitten und mehrere Links stehen als Anzahl da. Der Pfeil vor der
+ID klappt den Eintrag auf. Beim Bearbeiten macht Umschalt+Enter eine neue Zeile, Enter speichert. Weitere Zeilen lädt die Tabelle beim
+Scrollen nach, Suche und Sortierung gelten immer für alle Einträge.
 
 - **Umbenennen und Sortieren** ändert keine Werte.
 - **Entfernen** blendet das Attribut aus. Die Werte bleiben gespeichert, „Wiederherstellen“ holt beides zurück.
@@ -58,18 +59,21 @@ angemeldeten Nutzer.
 
 ## Graph
 
-Der Graph zeigt die Beziehungen als Hierarchie, je Stufe auf einer durchscheinenden Ebene: Industrien, Mütter und eigenständige
+Der Graph zeigt die Beziehungen als Hierarchie, je Stufe auf einer durchscheinenden Ebene: Industrien, KRITIS-Sektoren, Mütter und eigenständige
 Unternehmen, Töchter, Enkel und weitere Stufen, OPIDs. Konzernverbindungen sind gestrichelt und tragen den Anteil.
 Unternehmen mit derselben OPID-Bezeichnung hängen am selben Knoten. Ein Klick hebt die Verbindungen eines Knotens hervor. Ab 26
 Konzernverbindungen stehen die Anteile nur noch am angeklickten Knoten.
 
-Die beiden ersten Attribute vom Typ Mehrfachauswahl, anfangs „Industrie A“ und „Industrie B“, sind gleichrangig und teilen den
-Graphen in zwei Säulen. Unternehmen stehen unter ihrer Säule. Gehört eines zu beiden, steht es in der Mitte, wo sich die Säulen
-überschneiden. Unternehmen ohne Industrie stehen rechts daneben. Ist eine der beiden ausgeblendet, entfällt die Teilung.
+Die beiden ersten Attribute vom Typ Ja/Nein, anfangs „Industrie A“ und „Industrie B“, sind gleichrangig und teilen den Graphen in zwei
+Säulen. Unternehmen stehen unter ihrer Säule. Gehört eines zu beiden, steht es in der Mitte, wo sich die Säulen überschneiden.
+Unternehmen ohne Industrie stehen rechts daneben.
 
-Jedes weitere Attribut vom Typ Auswahl, Mehrfachauswahl oder Links bekommt eine eigene Ebene, die sich ein- und ausblenden lässt. Angelegt sind
-zwei Industrie-Attribute mit den Platzhaltern „Industrie A“ und „Industrie B“. Namen und Auswahlwerte legt der Admin unter
-„Attribute verwalten“ fest, sie gelten dann auch im Graphen.
+Jedes Attribut vom Typ Auswahl, Mehrfachauswahl oder Links bekommt eine eigene Ebene, die sich ein- und ausblenden lässt, zum Beispiel
+„KRITIS-Sektoren“. Angelegt ist es mit den Sektoren aus [§ 4 KRITIS-Dachgesetz](https://www.gesetze-im-internet.de/kritisdachg/__4.html).
+Namen und Auswahlwerte legt der Admin unter „Attribute verwalten“ fest, sie gelten dann auch im Graphen.
+
+**Update auf 1.4.0:** Industrie A und B waren vorher Mehrfachauswahlen mit Branchen. Wer dort etwas eingetragen hatte, steht danach auf
+„Ja“. Die Branchen bleiben als entferntes Attribut „Industrie A (Branchen)“ gespeichert und lassen sich wiederherstellen.
 
 ## Leaper
 
@@ -83,13 +87,13 @@ Das Info-Symbol neben der Versionsnummer öffnet die Release Notes. Admins legen
 
 ## Dokumente
 
-Ein NDA wird je Geschäftspartner als Link hinterlegt, Kooperationsverträge und Sonstiges als PDF oder Word-Datei (.docx), jeweils mit
-Datum „Gültig bis“. NDA-Dateien aus Versionen vor 1.3.0 bleiben abrufbar. Wer einen Link öffnen darf, regelt das verlinkte System.
-Leer heißt unbefristet. Ab 90 Tagen vor dem Ablauf und danach sind sie in Tabelle und Dokumentenliste markiert, der Zähler am Reiter
+Zu jedem Geschäftspartner lassen sich NDAs, Kooperationsverträge und Sonstiges mit Datum „Gültig bis“ hinterlegen, jeweils als Link
+(`https://…`) oder als Pfad (`\\server\ordner\datei.pdf`, `P:\…`). Pfade öffnet ein Browser nicht aus einer Webseite, deshalb gibt es dort
+„Pfad kopieren“. Wer ein Dokument öffnen darf, regelt das Ziel. Leer heißt unbefristet. Ab 90 Tagen vor dem Ablauf und danach sind sie in Tabelle und Dokumentenliste markiert, der Zähler am Reiter
 zeigt, wie viele es sind. Benachrichtigungen verschickt die App nicht.
 
-Alle angemeldeten Nutzer können Dokumente sehen, hochladen und löschen. Die Dateien liegen unverschlüsselt im Datenordner. Größere
-Dateien als `MAX_UPLOAD_MB` (Standard 25) werden abgelehnt, ein Proxy davor muss diese Größe ebenfalls zulassen.
+Alle angemeldeten Nutzer können Dokumente sehen, hinzufügen und löschen. Dateien, die bis Version 1.3.0 hochgeladen wurden, bleiben
+abrufbar und liegen unverschlüsselt im Datenordner.
 
 ## Löschen und gleichzeitiges Bearbeiten
 
@@ -121,7 +125,7 @@ Tests: `python -m pytest -q`
 ## Tracing mit Langfuse
 
 Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
-`save-share`, `delete-share`, `upload-document`, `update-document`, `open-document`, `delete-document`, `export-excel`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `export-excel`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
 
 Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
 Ohne Keys ist das Tracing aus.

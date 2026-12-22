@@ -1,4 +1,4 @@
-// Tabelle der Geschäftspartner: suchen, sortieren, direkt in der Zeile bearbeiten
+// Tabelle der Geschäftspartner: suchen, sortieren, aufklappen, direkt in der Zeile bearbeiten
 import { $, esc, errorHtml, linkHtml } from "./dom.js";
 import { api } from "./api.js";
 import { state } from "./state.js";
@@ -8,7 +8,10 @@ import { closePanel, groupCell, isOpen, onPanelEvent, panelRow, togglePanel } fr
 
 let editing = null;   // { id, version, values, error, busy }, id = null bei neuem Eintrag
 let deleting = null;  // ID des Eintrags, für den gerade „Löschen?“ gefragt wird
-const unfolded = new Set();  // aufgeklappte Zellen als "Partner-ID:Attribut-ID"
+const unfolded = new Set();  // IDs der aufgeklappten Einträge, alle anderen sind einzeilig
+const PAGE = 100;     // so viele Zeilen kommen auf einmal in die Seite, weitere beim Scrollen
+let limit = PAGE;
+let rows = [];        // alle passenden Einträge in der gezeigten Reihenfolge
 let sort = { id: null, dir: 1 };  // id: ID des Attributs oder "number"
 
 export const isEditing = () => editing !== null;
@@ -27,41 +30,23 @@ export function plain(value, type) {
 
 function show(value, type) {
   if (isEmpty(value)) return '<span class="null">–</span>';
-  if (type === "links") return value.map(linkHtml).join("<br>");
+  if (type === "links") return value.map((l) => `<span class="line">${linkHtml(l)}</span>`).join("");
   return esc(plain(value, type));
 }
 
-/** Zelle eines Attributs. Lange Texte und mehrere Links sind eingeklappt, damit die Zeilen niedrig bleiben. */
+/** Zelle eines Attributs. Mehrere Links stehen zugeklappt nur als Anzahl da. */
 function cell(p, a) {
-  const value = p.values[a.id], key = `${p.id}:${a.id}`, open = unfolded.has(key);
-  if (a.type === "text" && !isEmpty(value)) {
-    return `<td><div class="long${open ? " open" : ""}">${esc(value)}</div><button class="link more" type="button" data-fold="${key}" aria-expanded="${open}" hidden></button></td>`;
-  }
-  if (a.type === "links" && value?.length > 1) {
-    return `<td><details class="links" ${open ? "open" : ""}><summary data-fold="${key}">${value.length} ${esc(a.name)}</summary>${show(value, a.type)}</details></td>`;
-  }
-  return `<td>${show(value, a.type)}</td>`;
+  const value = p.values[a.id];
+  if (unfolded.has(p.id)) return `<td>${a.type === "text" && value?.length > 60 ? `<div class="long">${esc(value)}</div>` : show(value, a.type)}</td>`;
+  if (a.type === "links" && value?.length > 1) return `<td><button class="link" type="button" data-fold="${p.id}">${value.length} ${esc(a.name)}</button></td>`;
+  return `<td${value?.length > 15 && a.type !== "links" ? ` title="${esc(plain(value, a.type))}"` : ""}>${show(value, a.type)}</td>`;
 }
 
-/** „mehr“ nur dort anbieten, wo der Text wirklich abgeschnitten ist. Das hängt von der Spaltenbreite ab. */
-function markLongTexts() {
-  if (!$("table-wrap").offsetWidth) return;  // ausgeblendet: nichts messbar
-  const texts = [...$("partner-rows").querySelectorAll(".long")];
-  texts.forEach((t) => t.classList.remove("open"));
-  const cut = texts.map((t) => t.scrollHeight > t.clientHeight + 1);
-  texts.forEach((t, i) => {
-    const button = t.nextElementSibling, open = unfolded.has(button.dataset.fold);
-    t.classList.toggle("open", open);
-    button.hidden = !cut[i];
-    button.textContent = open ? "weniger" : "mehr";
-    button.setAttribute("aria-expanded", String(open));
-  });
-}
-
-/** Zelle auf- oder zuklappen. Links klappt der Browser selbst auf (details), hier wird es nur gemerkt. */
-function fold(key) {
-  if (!unfolded.delete(key)) unfolded.add(key);
-  markLongTexts();
+/** Eintrag auf- oder zuklappen. Nur seine Zeile wird neu gezeichnet. */
+function fold(id, row) {
+  if (!unfolded.delete(id)) unfolded.add(id);
+  row.outerHTML = partnerRow(state.partners.find((p) => p.id === id));
+  $("partner-rows").querySelector(`.fold[data-fold="${id}"]`).focus();
 }
 
 function changed(p) {
@@ -72,7 +57,7 @@ function changed(p) {
 // ---------- Zeilen ----------
 const columnCount = () => state.attributes.length + 5;  // plus ID, Konzern, Dokumente, Geändert, Aktionen
 
-function viewRow(p) {
+function partnerRow(p) {
   const cells = state.attributes.map((a) => cell(p, a)).join("");
   const off = editing ? "disabled" : "";
   const linked = state.shares.filter((s) => s.parent === p.id || s.child === p.id).length;
@@ -82,9 +67,12 @@ function viewRow(p) {
        <button class="ghost" type="button" data-act="keep">Nein</button>`
     : `<button class="secondary" type="button" data-act="edit" data-id="${p.id}" ${off}>Bearbeiten</button>
        <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>`;
-  return `<tr class="${isOpen(p.id) ? "open" : ""}"><td class="number">${p.number}</td>${cells}<td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`
-    + (isOpen(p.id) ? panelRow(p, columnCount()) : "");
+  const open = unfolded.has(p.id);
+  const toggle = `<button class="fold" type="button" data-fold="${p.id}" aria-expanded="${open}" aria-label="${p.number} ${open ? "zuklappen" : "aufklappen"}">${open ? "▾" : "▸"}</button>`;
+  return `<tr class="${open ? "full" : "short"}${isOpen(p.id) ? " open" : ""}"><td class="number">${toggle}${p.number}</td>${cells}<td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`;
 }
+
+const viewRow = (p) => (p.id === editing?.id ? editRow() : partnerRow(p) + (isOpen(p.id) ? panelRow(p, columnCount()) : ""));
 
 function field(a) {
   const value = editing.values[a.id];
@@ -122,36 +110,48 @@ function editRow() {
   return `${row}<tr class="row-error" role="alert"><td colspan="${columnCount()}">${errorHtml(editing.error.message)}${reload}</td></tr>`;
 }
 
+const collator = new Intl.Collator("de", { numeric: true });
+
 function compare(a, b, attribute) {
   const x = a.values[attribute.id], y = b.values[attribute.id];
   if (isEmpty(x) || isEmpty(y)) return isEmpty(x) - isEmpty(y);  // leere Werte immer ans Ende
   if (typeof x === "number") return sort.dir * (x - y);
   const text = (v) => (attribute.type === "date" ? v : plain(v, attribute.type));  // Datum bleibt JJJJ-MM-TT
-  return sort.dir * text(x).localeCompare(text(y), "de", { numeric: true });
+  return sort.dir * collator.compare(text(x), text(y));
 }
 
 function visible() {
   const term = $("search").value.trim().toLowerCase();
-  const rows = state.partners.filter((p) => p.id === editing?.id || isOpen(p.id) || !term
+  const found = state.partners.filter((p) => p.id === editing?.id || isOpen(p.id) || !term
     || p.number.toLowerCase().includes(term) || state.attributes.some((a) => plain(p.values[a.id], a.type).toLowerCase().includes(term)));
-  if (sort.id === "number") return rows.sort((a, b) => sort.dir * (a.id - b.id));
+  if (sort.id === "number") return found.sort((a, b) => sort.dir * (a.id - b.id));
   const by = state.attributes.find((a) => a.id === sort.id);
-  return by ? rows.sort((a, b) => compare(a, b, by)) : rows;
+  return by ? found.sort((a, b) => compare(a, b, by)) : found;
+}
+
+/** Die nächsten Zeilen anhängen, ohne die vorhandenen neu zu zeichnen. */
+function showMore() {
+  if (limit >= rows.length) return;
+  $("partner-rows").insertAdjacentHTML("beforeend", rows.slice(limit, limit + PAGE).map(viewRow).join(""));
+  limit += PAGE;
+  $("table-more").hidden = limit >= rows.length;
 }
 
 export function renderTable() {
-  const rows = visible();
+  rows = visible();
+  // Ein Eintrag, der bearbeitet wird oder dessen Konzern offen ist, muss immer dabei sein
+  limit = Math.max(limit, rows.findIndex((p) => p.id === editing?.id || isOpen(p.id)) + 1);
   const head = (id, title) => {
     const dir = sort.id === id ? sort.dir : 0;
     return `<th aria-sort="${dir ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${id}">${title}${dir ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
   };
   $("partner-head").innerHTML = `<tr>${head("number", "ID")}${state.attributes.map((a) => head(a.id, `${esc(a.name)}${a.required ? " *" : ""}`)).join("")}<th>Konzern</th><th>Dokumente</th><th>Geändert</th><th class="actions"></th></tr>`;
   $("partner-rows").innerHTML = (editing && editing.id === null ? editRow() : "")
-    + rows.map((p) => (p.id === editing?.id ? editRow() : viewRow(p))).join("");
+    + rows.slice(0, limit).map(viewRow).join("");
+  $("table-more").hidden = limit >= rows.length;
   $("partner-count").textContent = rows.length < state.partners.length ? `${rows.length} von ${state.partners.length}` : state.partners.length;
   const nothing = !rows.length && !editing;
   $("table-wrap").hidden = nothing;
-  markLongTexts();
   $("empty").hidden = !nothing;
   $("empty").textContent = !state.attributes.length ? "Es sind keine Attribute festgelegt. Ein Admin kann sie anlegen."
     : state.partners.length ? "Keine Treffer." : "Noch keine Geschäftspartner. Mit „+ Geschäftspartner“ den ersten anlegen.";
@@ -263,12 +263,12 @@ export function initTable() {
     const links = e.target.closest("[data-link-add], [data-link-del]");
     if (links) editLinks(links.dataset);
     const folded = e.target.closest("[data-fold]");
-    if (folded) fold(folded.dataset.fold);
+    if (folded) fold(Number(folded.dataset.fold), folded.closest("tr"));
     const button = e.target.closest("button[data-act]");
     if (button && actions[button.dataset.act]) actions[button.dataset.act](Number(button.dataset.id));
   });
-  // Andere Breite oder gerade erst sichtbar: neu prüfen, was abgeschnitten ist
-  new ResizeObserver(markLongTexts).observe($("table-wrap"));
+  // Kurz vor dem Ende der Tabelle die nächsten Zeilen holen
+  new IntersectionObserver(([end]) => { if (end.isIntersecting) showMore(); }, { rootMargin: "800px" }).observe($("table-more"));
   body.addEventListener("input", onInput);
   body.addEventListener("keydown", (e) => {
     if (!e.target.matches("[data-attr], [data-multi], [data-link]")) return;
@@ -281,9 +281,10 @@ export function initTable() {
     if (!button) return;
     const id = button.dataset.sort === "number" ? "number" : Number(button.dataset.sort);
     sort = { id, dir: sort.id === id ? -sort.dir : 1 };
+    limit = PAGE;
     renderTable();
   });
-  $("search").addEventListener("input", renderTable);
+  $("search").addEventListener("input", () => { limit = PAGE; renderTable(); });
   $("partner-add").addEventListener("click", () => edit(null));
   $("export").addEventListener("click", exportExcel);
 }

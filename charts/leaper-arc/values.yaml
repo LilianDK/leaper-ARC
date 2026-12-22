@@ -18,7 +18,6 @@ langfuse:
 # Optionales Secret mit LANGFUSE_PUBLIC_KEY und LANGFUSE_SECRET_KEY.
 # Wird von Hand angelegt (README), weil das Repo öffentlich ist. Fehlt es, läuft die App ohne Tracing.
 existingSecret: leaper-arc-secrets
-maxUploadMb: "25" # größte Datei in der Dokumentenablage
 # Attribute, Geschäftspartner und Dokumente werden dauerhaft gespeichert. Größe nach Zahl der Dokumente wählen.
 persistence:
   enabled: true

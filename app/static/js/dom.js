@@ -9,6 +9,18 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
 /** Eintrag eines Link-Attributs. Das Backend lässt nur http- und https-Links zu. */
 export const linkHtml = ({ label, url }) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label));
 
+/** Text in die Zwischenablage legen. Ohne https gibt es navigator.clipboard nicht, dann über ein Hilfsfeld. */
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* weiter mit dem Hilfsfeld */ }
+  const field = Object.assign(document.createElement("textarea"), { value: text });
+  field.style.cssText = "position:fixed;opacity:0";
+  document.body.append(field);
+  field.select();
+  const done = document.execCommand("copy");
+  field.remove();
+  return done;
+}
+
 /** Fehlermeldung in einem Meldungsfeld anzeigen. */
 export const errorHtml = (text) => `<span class="status-err">${esc(text)}</span>`;
 
