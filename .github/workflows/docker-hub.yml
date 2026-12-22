@@ -3,6 +3,7 @@
 #   DOCKERHUB_USERNAME  Docker-Hub-Benutzername (optional, Standard siehe env unten)
 #   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write")
 # Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.7.1 (Tag "1.7.1").
+# Jeder Build erzeugt eine SBOM (Liste aller enthaltenen Pakete): am Image und als Datei beim Workflow-Lauf.
 # Danach schreibt er Image-Namen und Tag in charts/leaper-arc/values-prod.yaml -> Argo CD synct (GitOps).
 name: Docker Hub
 
@@ -67,6 +68,24 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}   # bei Pull Requests nur bauen
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          sbom: ${{ github.event_name != 'pull_request' }}   # hängt am Image, je Architektur eine
+
+      # Dasselbe Image noch einmal lokal, kommt aus dem Cache. So gibt es die Datei auch bei Pull Requests
+      - name: Image für die SBOM-Datei laden
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          platforms: linux/amd64
+          load: true
+          tags: leaper-arc:sbom
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: SBOM als Datei ablegen
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56   # v0.24.4, fest, weil von Dritten
+        with:
+          image: leaper-arc:sbom
+          format: cyclonedx-json
+          artifact-name: leaper-arc-sbom.cdx.json
 
   # GitOps: neuen Tag in values-prod.yaml schreiben -> Argo CD synct automatisch
   deploy:
