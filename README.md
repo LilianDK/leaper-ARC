@@ -38,6 +38,9 @@ Fehlt die Bezeichnung, wird das Ende des Links verwendet.
 Zusätzlich hat jeder Geschäftspartner eine feste **ID** wie `leaper-001`. Die App vergibt sie beim Anlegen fortlaufend. Sie lässt sich
 nicht ändern und wird auch nach dem Löschen nicht erneut vergeben. Einträge aus älteren Versionen haben ihre ID nach dem Update sofort.
 
+Lange Texte zeigt die Tabelle auf drei Zeilen gekürzt, „mehr“ klappt sie auf. Hat ein Partner mehrere Links, steht dort nur die
+Anzahl, ein Klick zeigt die einzelnen. Beim Bearbeiten macht Umschalt+Enter eine neue Zeile, Enter speichert.
+
 - **Umbenennen und Sortieren** ändert keine Werte.
 - **Entfernen** blendet das Attribut aus. Die Werte bleiben gespeichert, „Wiederherstellen“ holt beides zurück.
 - **Typ oder Auswahlwerte ändern** geht nur, wenn alle vorhandenen Werte passen. Sonst ändert sich nichts, und die Meldung nennt Beispiele.
@@ -80,7 +83,8 @@ Das Info-Symbol neben der Versionsnummer öffnet die Release Notes. Admins legen
 
 ## Dokumente
 
-NDAs und Kooperationsverträge liegen je Geschäftspartner als PDF oder Word-Datei (.docx) in der Ablage, mit Datum „Gültig bis“.
+Ein NDA wird je Geschäftspartner als Link hinterlegt, Kooperationsverträge und Sonstiges als PDF oder Word-Datei (.docx), jeweils mit
+Datum „Gültig bis“. NDA-Dateien aus Versionen vor 1.3.0 bleiben abrufbar. Wer einen Link öffnen darf, regelt das verlinkte System.
 Leer heißt unbefristet. Ab 90 Tagen vor dem Ablauf und danach sind sie in Tabelle und Dokumentenliste markiert, der Zähler am Reiter
 zeigt, wie viele es sind. Benachrichtigungen verschickt die App nicht.
 

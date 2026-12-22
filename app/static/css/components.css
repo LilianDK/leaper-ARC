@@ -84,6 +84,12 @@ tbody tr:hover { background: var(--surface-2); }
 tbody tr.editing { background: var(--surface-2); }
 tbody tr.editing td { padding: var(--space-2) 6px; min-width: 150px; }
 tbody tr.editing td:first-child { box-shadow: inset var(--accent-bar) 0 0 var(--primary); padding-left: 10px; }
+/* Lange Texte und mehrere Links eingeklappt */
+.long:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.long.open, tbody tr.editing textarea[rows="5"] { min-width: 320px; } /* aufgeklappt breiter statt sehr hoch */
+button.more { font-size: var(--text-sm); }
+details.links summary { cursor: pointer; color: var(--link); white-space: nowrap; }
+tbody tr.editing textarea { display: block; min-height: 0; max-height: 40vh; resize: vertical; field-sizing: content; line-height: 1.500; }
 td.number, tbody tr.editing td.number { min-width: 0; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--muted); }
 .changed { font-size: var(--text-sm); color: var(--muted); white-space: nowrap; }
 /* Aktionen bleiben beim seitlichen Scrollen sichtbar */
@@ -159,7 +165,7 @@ tr.panel-row td { max-width: none; }
 
 /* ---------- Dokumente ---------- */
 .doc-form { padding-top: 0; border-top: 0; }
-.doc-form input[type="file"] { width: auto; flex: 1 1 220px; }
+.doc-form :is(input[type="file"], input[type="url"]) { width: auto; flex: 1 1 220px; }
 .expiry { display: inline-block; padding: 0 6px; border: var(--border-width) solid var(--line); border-radius: 3px; font-size: var(--text-xs); white-space: nowrap; color: var(--muted); }
 .expiry.soon { border-color: var(--warn); color: var(--text); }
 .expiry.expired { border-color: var(--expired); color: var(--expired); font-weight: var(--weight-bold); }

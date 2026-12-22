@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS shares (
   parent INTEGER NOT NULL, child INTEGER NOT NULL, percent REAL, PRIMARY KEY (parent, child));
 CREATE TABLE IF NOT EXISTS documents (
   id INTEGER PRIMARY KEY AUTOINCREMENT, partner_id INTEGER NOT NULL, kind TEXT NOT NULL, filename TEXT NOT NULL,
-  stored_as TEXT NOT NULL, size INTEGER NOT NULL, valid_until TEXT, uploaded_at TEXT NOT NULL, uploaded_by TEXT NOT NULL);
+  stored_as TEXT NOT NULL, size INTEGER NOT NULL, valid_until TEXT, uploaded_at TEXT NOT NULL, uploaded_by TEXT NOT NULL,
+  url TEXT);
 CREATE TABLE IF NOT EXISTS releases (
   id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, released_on TEXT NOT NULL, text TEXT NOT NULL,
   revision INTEGER NOT NULL DEFAULT 1);
@@ -85,6 +86,8 @@ def init() -> None:
     con.executescript(SCHEMA)
     con.close()
     with _db() as con:
+        if "url" not in {r["name"] for r in con.execute("PRAGMA table_info(documents)")}:  # Stand vor 1.3.0
+            con.execute("ALTER TABLE documents ADD COLUMN url TEXT")
         if con.execute("INSERT OR IGNORE INTO meta VALUES ('revision', 1)").rowcount:
             _add_defaults(con, DEFAULT_ATTRIBUTES)
         if con.execute("INSERT OR IGNORE INTO meta VALUES ('attributes_1_1', 1)").rowcount:
@@ -302,8 +305,19 @@ def delete_share(parent: int, child: int) -> list[dict]:
 
 
 # ---------- Dokumente (die Dateien selbst liegen in documents.py) ----------
+# Diese Arten werden als Link hinterlegt, alle anderen als Datei. NDA-Dateien aus der Zeit vor 1.3.0 bleiben bestehen.
+LINK_KINDS = {"nda"}
+
+
+def _check_kind(kind: str, url: str | None) -> None:
+    if kind in LINK_KINDS and url is None:
+        raise Invalid("Ein NDA wird als Link hinterlegt, nicht als Datei.")
+    if kind not in LINK_KINDS and url is not None:
+        raise Invalid("Nur ein NDA wird als Link hinterlegt, alles andere als Datei.")
+
+
 def _document(row) -> dict:
-    return {k: row[k] for k in ("id", "partner_id", "kind", "filename", "size", "valid_until", "uploaded_at", "uploaded_by")}
+    return {k: row[k] for k in ("id", "partner_id", "kind", "filename", "size", "valid_until", "uploaded_at", "uploaded_by", "url")}
 
 
 def _get_document(con, document_id: int):
@@ -314,18 +328,22 @@ def _get_document(con, document_id: int):
 
 
 def add_document(partner_id: int, kind: str, filename: str, stored_as: str, size: int, valid_until: str | None,
-                 user: str) -> dict:
+                 user: str, url: str | None = None) -> dict:
+    """Datei (stored_as) oder Link (url, dann ist stored_as leer)."""
+    _check_kind(kind, url)
     with _db() as con:
         _get(con, partner_id)
         cur = con.execute("INSERT INTO documents (partner_id, kind, filename, stored_as, size, valid_until, uploaded_at, "
-                          "uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                          (partner_id, kind, filename, stored_as, size, valid_until, _now(), user))
+                          "uploaded_by, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                          (partner_id, kind, filename, stored_as, size, valid_until, _now(), user, url))
         return _document(_get_document(con, cur.lastrowid))
 
 
 def update_document(document_id: int, kind: str, valid_until: str | None) -> dict:
     with _db() as con:
-        _get_document(con, document_id)
+        row = _get_document(con, document_id)
+        if kind != row["kind"]:
+            _check_kind(kind, row["url"])
         con.execute("UPDATE documents SET kind = ?, valid_until = ? WHERE id = ?", (kind, valid_until, document_id))
         return _document(_get_document(con, document_id))
 
