@@ -142,6 +142,12 @@ tbody tr.panel-row, tbody tr.panel-row:hover { background: var(--surface-2); }
 tr.panel-row td { max-width: none; }
 .multi summary { cursor: pointer; }
 .multi label { display: flex; gap: var(--space-2); align-items: baseline; padding: 2px var(--space-1); font-size: var(--text-sm); }
+.link-filter { position: relative; width: 300px; max-width: 100%; }
+.link-filter summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-menu { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; padding: var(--space-2); background: var(--surface); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--panel-shadow); }
+.link-menu .input { width: 100%; }
+.link-options { max-height: 260px; margin-top: var(--space-2); overflow-y: auto; }
+.link-options .share-info { margin-left: auto; }
 .link-edit { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(130px, 1.6fr) auto; gap: var(--space-1); margin-bottom: var(--space-1); }
 .table-wrap td a, .graph-info a { color: var(--link); }
 

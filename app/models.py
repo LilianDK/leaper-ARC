@@ -88,6 +88,15 @@ class ReleaseUpdate(ReleaseIn):
     revision: int  # Stand, auf dem die Änderung beruht
 
 
+class LinkRef(BaseModel):
+    attribute: int  # ID eines Attributs vom Typ Links
+    label: str
+
+
+class ContactsExport(BaseModel):
+    links: list[LinkRef] = Field(min_length=1, max_length=10_000)
+
+
 class ShareIn(BaseModel):
     percent: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)  # None = Anteil unbekannt
 

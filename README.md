@@ -84,6 +84,11 @@ Namen und Auswahlwerte legt der Admin unter „Attribute verwalten“ fest, sie 
 **Update auf 1.4.0:** Industrie A und B waren vorher Mehrfachauswahlen mit Branchen. Wer dort etwas eingetragen hatte, steht danach auf
 „Ja“. Die Branchen bleiben als entferntes Attribut „Industrie A (Branchen)“ gespeichert und lassen sich wiederherstellen.
 
+Über dem Graphen lässt sich nach einer oder mehreren OPIDs filtern, auch per Klick auf eine OPID und „Danach filtern“. Dann bleiben nur die
+Unternehmen mit einer dieser OPIDs und ihre Verbindungen stehen. „Kontakte als Excel“ liefert dazu alle Ansprechpartner und internen
+Kontakte mit Unternehmen, Name und E-Mail. Die Spalte „Kontaktart“ unterscheidet beide. Unternehmen ohne Kontakt stehen
+gekennzeichnet mit in der Liste. Der Filter gilt für jedes Attribut vom Typ Links.
+
 ## Leaper
 
 Solange jemand etwas pflegt (Partner, Konzern, Dokument, Notiz, Attribute, Release Notes), hüpft ein kleiner Leaper der Maus hinterher. Er
@@ -164,7 +169,7 @@ Tests: `python -m pytest -q`
 ## Tracing mit Langfuse
 
 Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
-`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `create-note`, `update-note`, `delete-note`, `export-excel`, `export-yaml`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `create-note`, `update-note`, `delete-note`, `export-excel`, `export-yaml`, `export-contacts`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
 
 Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
 Ohne Keys ist das Tracing aus.

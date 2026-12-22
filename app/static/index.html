@@ -133,6 +133,18 @@
         <button id="graph-in" class="secondary" type="button" aria-label="Vergrößern">+</button>
         <button id="graph-fit" class="secondary" type="button">Einpassen</button>
       </div>
+      <div id="link-filter" class="results-head" hidden>
+        <details id="link-box" class="multi link-filter">
+          <summary id="link-summary" class="input"></summary>
+          <div class="link-menu">
+            <input id="link-search" class="input" type="search" placeholder="Suchen" aria-label="Einträge suchen">
+            <div id="link-options" class="link-options"></div>
+          </div>
+        </details>
+        <span id="link-count" class="count" role="status"></span>
+        <button id="link-reset" class="ghost" type="button">Filter aufheben</button>
+        <button id="link-contacts" class="secondary" type="button">Kontakte als Excel</button>
+      </div>
       <p id="graph-hint" class="hint" hidden>Für Säulen oder Ebenen über den Unternehmen fehlen passende Attribute (zwei vom Typ Ja/Nein, Auswahl oder Mehrfachauswahl). Ein Admin kann sie anlegen.</p>
       <p id="graph-empty" class="hint" hidden>Noch keine Geschäftspartner.</p>
       <div id="graph-box" class="graph-box">
