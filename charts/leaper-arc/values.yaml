@@ -3,7 +3,7 @@
 image:
   # Der CI-Workflow setzt Namen und Tag in values.yaml und values-prod.yaml.
   repository: docker.io/schiggyldk/leaper-arc
-  tag: sha-2eed081
+  tag: sha-625b4d3
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 # Anmeldung und Rollen kommen aus app-portal
