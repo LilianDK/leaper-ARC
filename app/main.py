@@ -5,7 +5,9 @@ Aufbau:
   storage.py      Attribute, Geschäftspartner, Beteiligungen und Release Notes speichern (SQLite)
   value_types.py  Werte je Attributtyp prüfen
   documents.py    Links und Pfade der Dokumentenablage, dazu ältere Dateien
+  tiers.py        Stufe je Geschäftspartner
   excel.py        Excel-Datei bauen
+  yaml_export.py  YAML-Datei bauen
   tracing.py      optionales Langfuse-Tracing
   static/         Oberfläche (Aussehen: static/css/theme.css)
 """
@@ -13,6 +15,7 @@ import os
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -25,6 +28,7 @@ import tracing
 from excel import build_workbook
 from models import AttributesIn, DocumentIn, DocumentNew, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
 from portal import User, admin_user, current_user
+from yaml_export import build_yaml
 
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
 VERSION = (Path(__file__).parent / "VERSION").read_text(encoding="utf-8").strip()
@@ -190,16 +194,22 @@ def delete_release(release_id: int, revision: int, user: User = Depends(admin_us
         storage.delete_release(release_id, revision)
 
 
-# ---------- Excel ----------
+# ---------- Export ----------
+EXPORTS = {
+    "xlsx": (build_workbook, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    "yaml": (build_yaml, "application/yaml"),
+}
+
+
 @app.get("/api/export")
-def export(user: User = Depends(current_user)):
-    with traced("export-excel", user) as span:
+def export(format: Literal["xlsx", "yaml"] = "xlsx", user: User = Depends(current_user)):
+    build, media_type = EXPORTS[format]
+    with traced("export-yaml" if format == "yaml" else "export-excel", user) as span:
         table = storage.load_table()
-        content = build_workbook(table["attributes"], table["partners"], table["shares"])
+        content = build(table["attributes"], table["partners"], table["shares"], table["documents"])
         span.update(output={"partners": len(table["partners"])})
-    filename = f"geschaeftspartner_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
-    return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+    filename = f"geschaeftspartner_{datetime.now():%Y%m%d_%H%M%S}.{format}"
+    return Response(content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "DELETE"], include_in_schema=False)

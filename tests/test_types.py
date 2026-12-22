@@ -4,8 +4,8 @@ import sqlite3
 import pytest
 
 import storage
-from test_api import create, ids, save, table
-from value_types import convert
+from test_api import USER, create, ids, save, table
+from value_types import contacts_from_text, convert
 
 LINKS = {"type": "links"}
 
@@ -64,7 +64,7 @@ def test_vorhandene_installation_bekommt_neue_attribute_einmal(tmp_path, monkeyp
     con.close()
     storage.init()
     schema = storage.load_schema()
-    assert [a["name"] for a in schema["attributes"]] == ["Firma", "Industrie A", "Industrie B", "OPID", "KRITIS-Sektoren"]
+    assert [a["name"] for a in schema["attributes"]] == ["Firma", "Industrie A", "Industrie B", "OPID", "KRITIS-Sektoren", "Interne Kontakte"]
     storage.save_attributes(schema["revision"], schema["attributes"][:1])
     storage.init()
     assert [a["name"] for a in storage.load_schema()["attributes"]] == ["Firma"]
@@ -105,3 +105,80 @@ def test_eigenes_kritis_attribut_bleibt_allein(client):
     t = table(client)
     assert [a["name"] for a in t["attributes"] if "kritis" in a["name"].lower()] == ["Kritis Sektoren"]
     assert t["partners"][0]["values"][str(ids(client)["Kritis Sektoren"])] == ["Wasser"]
+
+
+def test_nur_ausfuellbar_bei_ja(client):
+    old = create(client, Name="Alt", **{"KRITIS-Sektoren": ["Wasser"]}).json()  # vor der Regel eingetragen
+    i, attributes = ids(client), table(client)["attributes"]
+    sectors = next(a for a in attributes if a["name"] == "KRITIS-Sektoren")
+    sectors.update(depends_on=i["Industrie A"], required=True)
+    assert save(client, attributes).status_code == 200
+
+    r = create(client, Name="A", **{"KRITIS-Sektoren": ["Wasser"]})
+    assert r.status_code == 400 and "„Industrie A“ auf Ja" in r.json()["detail"]
+    assert create(client, Name="A", **{"Industrie A": "Nein", "KRITIS-Sektoren": ["Wasser"]}).status_code == 400
+    assert create(client, Name="A").status_code == 201  # Pflichtfeld gilt nur bei Ja
+    assert create(client, Name="A", **{"Industrie A": "Ja"}).status_code == 400
+    p = create(client, Name="A", **{"Industrie A": "Ja", "KRITIS-Sektoren": ["Wasser"]}).json()
+
+    def put(partner, **values):
+        body = {"version": partner["version"], "values": {i[k]: v for k, v in values.items()}}
+        return client.put(f"/api/partners/{partner['id']}", json=body, headers=USER)
+    assert put(p, **{"Industrie A": "Nein"}).status_code == 400  # Sektoren gehen nie still verloren
+    assert put(p, **{"Industrie A": "Nein", "KRITIS-Sektoren": []}).status_code == 200
+
+    r = put(old, Name="Alt 2", **{"KRITIS-Sektoren": ["Wasser"]})  # alter Wert darf bleiben, aber nicht wachsen
+    assert r.json()["values"][str(i["KRITIS-Sektoren"])] == ["Wasser"]
+    assert put(r.json(), **{"KRITIS-Sektoren": ["Wasser", "Energie"]}).status_code == 400
+
+
+def test_abhaengigkeit_nur_von_ja_nein(client):
+    i = ids(client)
+    for name, target in [("KRITIS-Sektoren", i["Ort"]), ("KRITIS-Sektoren", 999), ("Industrie B", i["Industrie A"])]:
+        attributes = table(client)["attributes"]
+        next(a for a in attributes if a["name"] == name)["depends_on"] = target
+        assert save(client, attributes).status_code == 400
+    attributes = table(client)["attributes"]
+    next(a for a in attributes if a["name"] == "KRITIS-Sektoren")["depends_on"] = i["Industrie A"]
+    assert save(client, [a for a in attributes if a["name"] != "Industrie A"]).status_code == 400
+
+
+def test_mehrere_ansprechpartner(client):
+    contacts = [{"label": "Anna Beck", "email": "anna@a.example"}, {"label": "", "email": "info@a.example"}, {"label": " ", "email": ""}]
+    r = create(client, Name="A", Ansprechpartner=contacts)
+    assert r.json()["values"][str(ids(client)["Ansprechpartner"])] == [contacts[0], {"label": "info@a.example", "email": "info@a.example"}]
+    for bad in ("anna", "a b@c.example", "a@b?cc=x@y.example", "<a@b.example>"):
+        assert create(client, Name="B", Ansprechpartner=[{"label": "x", "email": bad}]).status_code == 400
+
+
+@pytest.mark.parametrize("names,emails,expected", [
+    ("Anna Beck", "a@x.example", [("Anna Beck", "a@x.example")]),
+    ("Anna; Tom", "a@x.example, t@x.example", [("Anna", "a@x.example"), ("Tom", "t@x.example")]),
+    ("Anna", "a@x.example b@x.example", [("Anna", "a@x.example"), ("Anna", "b@x.example")]),
+    ("Anna; Tom", "info@x.example", [("Anna", ""), ("Tom", ""), ("", "info@x.example")]),
+    ("Anna <a@x.example>; Tom (t@x.example)", None, [("Anna", "a@x.example"), ("Tom", "t@x.example")]),
+    ("Anna", "siehe Webseite", [("Anna", ""), ("siehe Webseite", "")]),
+    (None, "a@x.example", [("", "a@x.example")]), ("Anna", None, [("Anna", "")]), (None, None, [])])
+def test_ansprechpartner_aus_text(names, emails, expected):
+    assert [(c["label"], c["email"]) for c in contacts_from_text(names, emails)] == expected
+
+
+def test_ansprechpartner_und_email_werden_zusammengefuehrt(client):
+    con = sqlite3.connect(storage.DB_FILE)  # Stand vor 1.5.0
+    con.executescript("""
+        UPDATE attributes SET type = 'text' WHERE name = 'Ansprechpartner';
+        INSERT INTO attributes (name, type, required, options, position) VALUES ('E-Mail', 'text', 0, '[]', 3);
+        DELETE FROM attributes WHERE name = 'Interne Kontakte';
+        DELETE FROM meta WHERE key = 'attributes_1_5';""")
+    con.close()
+    create(client, Name="A", Ansprechpartner="Anna Beck", **{"E-Mail": "a@x.example"}), create(client, Name="B")
+    storage.init()
+    t, i = table(client), ids(client)
+    assert "E-Mail" not in i and [a["name"] for a in t["removed"]] == ["Ansprechpartner (Text)", "E-Mail (Text)"]
+    values = [p["values"][str(i["Ansprechpartner"])] for p in t["partners"]]
+    assert values == [[{"label": "Anna Beck", "email": "a@x.example"}], None]
+    names = [a["name"] for a in t["attributes"]]
+    assert names[names.index("Ansprechpartner") + 1] == "Interne Kontakte"
+    version = t["revision"]
+    storage.init()
+    assert table(client)["revision"] == version

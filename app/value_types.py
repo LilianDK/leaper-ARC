@@ -6,7 +6,10 @@ from decimal import Decimal
 from urllib.parse import urlsplit
 
 MAX_TEXT = 2000
+DOCUMENT_KINDS = {"nda": "NDA", "cooperation": "Kooperationsvertrag", "other": "Sonstiges"}  # wie in js/documents.js
 MAX_LINKS = 50
+MAX_CONTACTS = 50
+EMAIL = re.compile(r"[^\s@<>()\"',;:?]+@[^\s@<>()\"',;:?]+")
 
 
 def convert(value, attribute: dict):
@@ -15,6 +18,8 @@ def convert(value, attribute: dict):
         return None
     if attribute["type"] == "links":
         return _links(value)
+    if attribute["type"] == "contacts":
+        return _contacts(value)
     if attribute["type"] == "multi":
         return _multi(value, attribute["options"])
     if isinstance(value, list) and all(isinstance(v, str) for v in value):
@@ -76,6 +81,51 @@ def _links(value) -> list[dict] | None:
     return list(links.values()) or None
 
 
+def _contacts(value) -> list[dict] | None:
+    """Liste aus {label, email}. Fehlt der Name, dient die Adresse als Bezeichnung."""
+    if not isinstance(value, list):  # Umstellung von Text: „Anna Beck (a@b.de); c@d.de“
+        value = contacts_from_text(_as_text(value))
+    contacts = []
+    for item in value:
+        if not isinstance(item, dict) or not all(isinstance(item.get(k) or "", str) for k in ("label", "email")):
+            raise ValueError("ungültiger Wert")
+        label, email = (item.get("label") or "").strip(), (item.get("email") or "").strip()
+        if not label and not email:
+            continue
+        if email and not EMAIL.fullmatch(email):
+            raise ValueError(f"„{email[:60]}“ ist keine E-Mail-Adresse")
+        if len(label) > 200 or len(email) > 254:
+            raise ValueError("Name oder E-Mail-Adresse ist zu lang")
+        contact = {"label": label or email, "email": email}
+        if contact not in contacts:
+            contacts.append(contact)
+    if len(contacts) > MAX_CONTACTS:
+        raise ValueError(f"höchstens {MAX_CONTACTS} Einträge")
+    return contacts or None
+
+
+def contacts_from_text(names: str | None, emails: str | None = "") -> list[dict]:
+    """Ansprechpartner aus Freitext: „Anna Beck (a@b.de); Tom Kurz“, dazu Adressen aus einem zweiten Feld.
+
+    Gleich viele Namen und Adressen gehören paarweise zusammen, ein einzelner Name bekommt alle Adressen. Was keine
+    Adresse ist, bleibt als Bezeichnung stehen, damit nichts verloren geht.
+    """
+    people = []
+    for part in re.split(r"[;\n]", names or ""):
+        found = EMAIL.search(part)
+        label = re.sub(r"[<(]\s*[>)]", "", part.replace(found[0], "")) if found else part
+        if part.strip():
+            people.append({"label": label.strip(), "email": found[0] if found else ""})
+    given = [t for t in re.split(r"[;,\s]+", emails or "") if t]
+    if any(not EMAIL.fullmatch(t) for t in given):
+        return people + [{"label": emails.strip(), "email": ""}]
+    if any(c["email"] for c in people) or (len(people) != 1 and len(people) != len(given)):
+        return people + [{"label": "", "email": t} for t in given]
+    if len(people) == 1 and given:
+        return [{"label": people[0]["label"], "email": t} for t in given]
+    return [{**c, "email": t} for c, t in zip(people, given)] if given else people
+
+
 def is_web_link(url: str) -> bool:
     try:
         parts = urlsplit(url)
@@ -87,8 +137,14 @@ def is_web_link(url: str) -> bool:
 def display(value) -> str:
     """Wert als lesbarer Text, für Excel und Fehlermeldungen."""
     if isinstance(value, list):
-        return "; ".join(v if isinstance(v, str) else v["label"] + (f" ({v['url']})" if v["url"] else "") for v in value)
+        return "; ".join(v if isinstance(v, str) else _pair(v) for v in value)
     return str(value)
+
+
+def _pair(item: dict) -> str:
+    """„Bezeichnung (Link)“ oder „Name (E-Mail)“, ohne doppelte oder leere Angaben."""
+    target = item.get("url") or item.get("email")
+    return f"{item['label']} ({target})" if target and target != item["label"] else item["label"]
 
 
 def _as_text(value) -> str:

@@ -1,20 +1,23 @@
 // Tabelle der Geschäftspartner: suchen, sortieren, aufklappen, direkt in der Zeile bearbeiten
-import { $, esc, errorHtml, linkHtml } from "./dom.js";
+import { $, contactHtml, esc, errorHtml, linkHtml } from "./dom.js";
 import { api } from "./api.js";
-import { state } from "./state.js";
+import { PAIRS, state } from "./state.js";
 import { clearNotice, showError } from "./notice.js";
 import { documentCell } from "./documents.js";
+import { tierHtml, tiers } from "./tiers.js";
 import { closePanel, groupCell, isOpen, onPanelEvent, panelRow, togglePanel } from "./shares.js";
 
-let editing = null;   // { id, version, values, error, busy }, id = null bei neuem Eintrag
+let editing = null;   // { id, version, values, error, busy, losing }, id = null bei neuem Eintrag
 let deleting = null;  // ID des Eintrags, für den gerade „Löschen?“ gefragt wird
 const unfolded = new Set();  // IDs der aufgeklappten Einträge, alle anderen sind einzeilig
 const PAGE = 100;     // so viele Zeilen kommen auf einmal in die Seite, weitere beim Scrollen
 let limit = PAGE;
 let rows = [];        // alle passenden Einträge in der gezeigten Reihenfolge
-let sort = { id: null, dir: 1 };  // id: ID des Attributs oder "number"
+let tier = new Map(); // Stufe je Partner, bei jedem Zeichnen neu berechnet
+let sort = { id: null, dir: 1 };  // id: ID des Attributs, "number" oder "tier"
 
 export const isEditing = () => editing !== null;
+const exportButtons = () => document.querySelectorAll("[data-export]");
 const isEmpty = (v) => v === null || v === undefined || v === "";
 
 // ---------- Werte anzeigen ----------
@@ -23,6 +26,7 @@ export function plain(value, type) {
   if (type === "boolean") return value ? "Ja" : "Nein";
   if (type === "multi") return value.join(", ");
   if (type === "links") return value.map((l) => l.label).join(", ");
+  if (type === "contacts") return value.map((c) => (c.email && c.email !== c.label ? `${c.label} (${c.email})` : c.label)).join(", ");
   if (type === "date") { const [y, m, d] = value.split("-"); return `${d}.${m}.${y}`; }
   if (type === "number") return value.toLocaleString("de-DE", { useGrouping: false, maximumFractionDigits: 15 });
   return String(value);
@@ -31,15 +35,28 @@ export function plain(value, type) {
 function show(value, type) {
   if (isEmpty(value)) return '<span class="null">–</span>';
   if (type === "links") return value.map((l) => `<span class="line">${linkHtml(l)}</span>`).join("");
+  if (type === "contacts") return value.map((c) => `<span class="line">${contactHtml(c)}</span>`).join("");
   return esc(plain(value, type));
 }
 
-/** Zelle eines Attributs. Mehrere Links stehen zugeklappt nur als Anzahl da. */
+const attribute = (id) => state.attributes.find((a) => a.id === id);
+
+/** Wert, den es nach der Regel „nur bei Ja“ nicht geben dürfte, etwa weil er älter ist als die Regel. */
+function mismatch(p, a) {
+  if (!a.depends_on || isEmpty(p.values[a.id]) || p.values[a.depends_on] === true) return "";
+  return `<span class="mismatch" title="„${esc(attribute(a.depends_on).name)}“ steht nicht auf Ja">⚠</span> `;
+}
+
+/** Zelle eines Attributs. Zugeklappt steht bei mehreren Links die Anzahl da, bei Ansprechpartnern der erste Name. */
 function cell(p, a) {
   const value = p.values[a.id];
-  if (unfolded.has(p.id)) return `<td>${a.type === "text" && value?.length > 60 ? `<div class="long">${esc(value)}</div>` : show(value, a.type)}</td>`;
+  if (unfolded.has(p.id)) return `<td>${mismatch(p, a)}${a.type === "text" && value?.length > 60 ? `<div class="long">${esc(value)}</div>` : show(value, a.type)}</td>`;
   if (a.type === "links" && value?.length > 1) return `<td><button class="link" type="button" data-fold="${p.id}">${value.length} ${esc(a.name)}</button></td>`;
-  return `<td${value?.length > 15 && a.type !== "links" ? ` title="${esc(plain(value, a.type))}"` : ""}>${show(value, a.type)}</td>`;
+  if (a.type === "contacts" && value) {
+    const more = value.length > 1 ? ` <span class="share-info">+${value.length - 1}</span>` : "";
+    return `<td title="${esc(plain(value, a.type))}"><button class="link" type="button" data-fold="${p.id}">${esc(value[0].label)}${more}</button></td>`;
+  }
+  return `<td${value?.length > 15 && a.type !== "links" ? ` title="${esc(plain(value, a.type))}"` : ""}>${mismatch(p, a)}${show(value, a.type)}</td>`;
 }
 
 /** Eintrag auf- oder zuklappen. Nur seine Zeile wird neu gezeichnet. */
@@ -55,7 +72,7 @@ function changed(p) {
 }
 
 // ---------- Zeilen ----------
-const columnCount = () => state.attributes.length + 5;  // plus ID, Konzern, Dokumente, Geändert, Aktionen
+const columnCount = () => state.attributes.length + 6;  // plus ID, Stufe, Konzern, Dokumente, Geändert, Aktionen
 
 function partnerRow(p) {
   const cells = state.attributes.map((a) => cell(p, a)).join("");
@@ -69,13 +86,19 @@ function partnerRow(p) {
        <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>`;
   const open = unfolded.has(p.id);
   const toggle = `<button class="fold" type="button" data-fold="${p.id}" aria-expanded="${open}" aria-label="${p.number} ${open ? "zuklappen" : "aufklappen"}">${open ? "▾" : "▸"}</button>`;
-  return `<tr class="${open ? "full" : "short"}${isOpen(p.id) ? " open" : ""}"><td class="number">${toggle}${p.number}</td>${cells}<td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`;
+  return `<tr class="${open ? "full" : "short"}${isOpen(p.id) ? " open" : ""}"><td class="number">${toggle}${p.number}</td><td>${tierHtml(tier.get(p.id))}</td>${cells}<td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="changed">${changed(p)}</td><td class="actions">${actions}</td></tr>`;
 }
 
 const viewRow = (p) => (p.id === editing?.id ? editRow() : partnerRow(p) + (isOpen(p.id) ? panelRow(p, columnCount()) : ""));
 
+/** Gesperrt, solange das Ja/Nein-Attribut, von dem a abhängt, nicht auf „Ja“ steht. */
+const isLocked = (a) => Boolean(a.depends_on) && editing.values[a.depends_on] !== "Ja";
+/** Wert in der Bearbeitung als Text, "" wenn leer. */
+const draftText = (a) => [editing.values[a.id]].flat().map((v) => (typeof v === "object" ? v.label || v.url || v.email : v)).filter(Boolean).join(", ");
+
 function field(a) {
   const value = editing.values[a.id];
+  if (isLocked(a)) return `<div class="locked">${esc(draftText(a)) || "–"}<small>Nur bei „${esc(attribute(a.depends_on).name)}“ = Ja</small></div>`;
   const common = `class="input" data-attr="${a.id}" aria-label="${esc(a.name)}"${a.required ? " required" : ""}`;
   const choice = (options) => `<select ${common}><option value="">–</option>${options.map((o) =>
     `<option ${o === value ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
@@ -86,10 +109,11 @@ function field(a) {
     return `<details class="multi"><summary class="input">${esc(value.join(", ")) || "–"}</summary>${a.options.map((o) =>
       `<label><input type="checkbox" data-multi="${a.id}" value="${esc(o)}" ${value.includes(o) ? "checked" : ""}> ${esc(o)}</label>`).join("")}</details>`;
   }
-  if (a.type === "links") {
+  if (PAIRS[a.type]) {
+    const pair = PAIRS[a.type];
     return value.map((l, i) => {
       const part = (k, placeholder) => `<input class="input" data-link="${a.id}" data-i="${i}" data-k="${k}" value="${esc(l[k])}" placeholder="${placeholder}" aria-label="${esc(a.name)} ${i + 1}: ${placeholder}">`;
-      return `<div class="link-edit">${part("label", "Bezeichnung")}${part("url", "https://…")}
+      return `<div class="link-edit">${part("label", pair.label)}${part(pair.key, pair.target)}
         <button class="icon" type="button" data-link-del="${i}" data-link-attr="${a.id}" title="Entfernen" aria-label="${esc(a.name)} ${i + 1} entfernen">✕</button></div>`;
     }).join("") + `<button class="link" type="button" data-link-add="${a.id}">+ ${esc(a.name)}</button>`;
   }
@@ -101,13 +125,18 @@ function editRow() {
   const cells = state.attributes.map((a) => `<td>${field(a)}</td>`).join("");
   const off = editing.busy ? "disabled" : "";
   const number = state.partners.find((p) => p.id === editing.id)?.number ?? '<span title="Wird beim Speichern vergeben">neu</span>';
-  const row = `<tr class="editing"><td class="number">${number}</td>${cells}<td class="group"></td><td class="group"></td><td class="changed"></td><td class="actions">
+  const row = `<tr class="editing"><td class="number">${number}</td><td>${tier.has(editing.id) ? tierHtml(tier.get(editing.id)) : ""}</td>${cells}<td class="group"></td><td class="group"></td><td class="changed"></td><td class="actions">
     <button class="primary" type="button" data-act="save" ${off}>Speichern</button>
     <button class="ghost" type="button" data-act="cancel" ${off}>Abbrechen</button></td></tr>`;
+  if (editing.losing) {
+    const [{ depends_on }] = editing.losing;
+    return `${row}<tr class="row-error" role="alert"><td colspan="${columnCount()}"><div>${errorHtml(`„${attribute(depends_on).name}“ steht nicht auf Ja. Beim Speichern wird entfernt: ${editing.losing.map((a) => `${a.name} (${draftText(a)})`).join("; ")}.`)}
+      <button class="primary" type="button" data-act="lose">Entfernen und speichern</button> <button class="secondary" type="button" data-act="back">Zurück</button></div></td></tr>`;
+  }
   if (!editing.error) return row;
   const reload = editing.error.status === 409 || editing.error.status === 404
     ? ' <button class="secondary" type="button" data-act="reload">Verwerfen und neu laden</button>' : "";
-  return `${row}<tr class="row-error" role="alert"><td colspan="${columnCount()}">${errorHtml(editing.error.message)}${reload}</td></tr>`;
+  return `${row}<tr class="row-error" role="alert"><td colspan="${columnCount()}"><div>${errorHtml(editing.error.message)}${reload}</div></td></tr>`;
 }
 
 const collator = new Intl.Collator("de", { numeric: true });
@@ -123,8 +152,9 @@ function compare(a, b, attribute) {
 function visible() {
   const term = $("search").value.trim().toLowerCase();
   const found = state.partners.filter((p) => p.id === editing?.id || isOpen(p.id) || !term
-    || p.number.toLowerCase().includes(term) || state.attributes.some((a) => plain(p.values[a.id], a.type).toLowerCase().includes(term)));
+    || p.number.toLowerCase().includes(term) || tier.get(p.id).name.toLowerCase() === term || state.attributes.some((a) => plain(p.values[a.id], a.type).toLowerCase().includes(term)));
   if (sort.id === "number") return found.sort((a, b) => sort.dir * (a.id - b.id));
+  if (sort.id === "tier") return found.sort((a, b) => sort.dir * (tier.get(a.id).rank - tier.get(b.id).rank));
   const by = state.attributes.find((a) => a.id === sort.id);
   return by ? found.sort((a, b) => compare(a, b, by)) : found;
 }
@@ -138,6 +168,7 @@ function showMore() {
 }
 
 export function renderTable() {
+  tier = tiers();
   rows = visible();
   // Ein Eintrag, der bearbeitet wird oder dessen Konzern offen ist, muss immer dabei sein
   limit = Math.max(limit, rows.findIndex((p) => p.id === editing?.id || isOpen(p.id)) + 1);
@@ -145,7 +176,7 @@ export function renderTable() {
     const dir = sort.id === id ? sort.dir : 0;
     return `<th aria-sort="${dir ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${id}">${title}${dir ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
   };
-  $("partner-head").innerHTML = `<tr>${head("number", "ID")}${state.attributes.map((a) => head(a.id, `${esc(a.name)}${a.required ? " *" : ""}`)).join("")}<th>Konzern</th><th>Dokumente</th><th>Geändert</th><th class="actions"></th></tr>`;
+  $("partner-head").innerHTML = `<tr>${head("number", "ID")}${head("tier", "Stufe")}${state.attributes.map((a) => head(a.id, `${esc(a.name)}${a.required ? " *" : ""}`)).join("")}<th>Konzern</th><th>Dokumente</th><th>Geändert</th><th class="actions"></th></tr>`;
   $("partner-rows").innerHTML = (editing && editing.id === null ? editRow() : "")
     + rows.slice(0, limit).map(viewRow).join("");
   $("table-more").hidden = limit >= rows.length;
@@ -156,7 +187,7 @@ export function renderTable() {
   $("empty").textContent = !state.attributes.length ? "Es sind keine Attribute festgelegt. Ein Admin kann sie anlegen."
     : state.partners.length ? "Keine Treffer." : "Noch keine Geschäftspartner. Mit „+ Geschäftspartner“ den ersten anlegen.";
   $("partner-add").disabled = isEditing() || !state.attributes.length;
-  $("export").disabled = !state.partners.length;
+  for (const button of exportButtons()) button.disabled = !state.partners.length;
 }
 
 export async function loadTable() {
@@ -171,6 +202,11 @@ export async function loadTable() {
 function onInput(e) {
   const { attr, multi, link, i, k } = e.target.dataset;
   if (attr) editing.values[attr] = e.target.value;
+  if (attr && state.attributes.some((a) => a.depends_on === Number(attr))) {  // abhängige Felder freigeben oder sperren
+    editing.losing = null;
+    renderTable();
+    $("partner-rows").querySelector(`[data-attr="${attr}"]`).focus();
+  }
   if (link) editing.values[link][i][k] = e.target.value;
   if (multi) {
     const box = e.target.closest("details");
@@ -181,7 +217,7 @@ function onInput(e) {
 
 /** Link-Zeile in der Bearbeitung hinzufügen oder entfernen. */
 function editLinks({ linkAdd, linkDel, linkAttr }) {
-  if (linkAdd) editing.values[linkAdd].push({ label: "", url: "" });
+  if (linkAdd) editing.values[linkAdd].push({ label: "", [PAIRS[attribute(Number(linkAdd)).type].key]: "" });
   else editing.values[linkAttr].splice(Number(linkDel), 1);
   renderTable();
   if (linkAdd) [...$("partner-rows").querySelectorAll(`[data-link="${linkAdd}"][data-k="label"]`)].at(-1).focus();
@@ -194,20 +230,37 @@ function edit(partner) {
     values: Object.fromEntries(state.attributes.map((a) => {
       const value = partner?.values[a.id];
       if (a.type === "multi") return [a.id, value ?? []];
-      if (a.type === "links") return [a.id, value?.map((l) => ({ ...l })) ?? [{ label: "", url: "" }]];
+      if (PAIRS[a.type]) return [a.id, value?.map((l) => ({ ...l })) ?? [{ label: "", [PAIRS[a.type].key]: "" }]];
       return [a.id, a.type === "date" ? value ?? "" : plain(value, a.type)];
     })) };
   renderTable();
   $("partner-rows").querySelector("tr.editing .input")?.focus();
 }
 
-async function save() {
+/** Gesperrte Felder vor dem Speichern: Werte von früher bleiben unverändert, alle anderen gehen verloren. */
+function lockedValues() {
+  const before = state.partners.find((p) => p.id === editing.id);
+  const locked = state.attributes.filter(isLocked);
+  const kept = locked.filter((a) => before && before.values[a.depends_on] !== true);
+  return { kept: Object.fromEntries(kept.map((a) => [a.id, before.values[a.id]])), losing: locked.filter((a) => !kept.includes(a) && draftText(a)) };
+}
+
+async function save(confirmed = false) {
   if (editing.busy) return;
+  const { kept, losing } = lockedValues();
+  if (losing.length && !confirmed) {
+    Object.assign(editing, { losing, error: null });
+    renderTable();
+    $("partner-rows").querySelector('[data-act="back"]').focus();
+    return;
+  }
+  const values = { ...editing.values, ...kept, ...Object.fromEntries(losing.map((a) => [a.id, null])) };  // Entwurf bleibt, falls es scheitert
+  editing.losing = null;
   editing.busy = true;
   editing.error = null;
   renderTable();
   try {
-    const { id, version, values } = editing;
+    const { id, version } = editing;
     const saved = id === null ? await api.createPartner(values) : await api.updatePartner(id, version, values);
     state.partners = id === null ? [saved, ...state.partners] : state.partners.map((p) => (p.id === id ? saved : p));
     editing = null;
@@ -243,14 +296,16 @@ const actions = {
   keep: () => { deleting = null; renderTable(); },
   delete: remove,
   group: (id) => { deleting = null; togglePanel(id); renderTable(); },
-  save,
+  save: () => save(),
+  lose: () => save(true),
+  back: () => { editing.losing = null; renderTable(); },
   cancel: () => { editing = null; renderTable(); },
   reload: () => loadTable().catch(showError),
 };
 
-async function exportExcel() {
+async function exportFile(format) {
   try {
-    const { blob, name } = await api.exportExcel();
+    const { blob, name } = await api.exportFile(format);
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
     a.click();
     URL.revokeObjectURL(a.href);
@@ -279,12 +334,12 @@ export function initTable() {
   $("partner-head").addEventListener("click", (e) => {
     const button = e.target.closest("button[data-sort]");
     if (!button) return;
-    const id = button.dataset.sort === "number" ? "number" : Number(button.dataset.sort);
+    const id = Number(button.dataset.sort) || button.dataset.sort;
     sort = { id, dir: sort.id === id ? -sort.dir : 1 };
     limit = PAGE;
     renderTable();
   });
   $("search").addEventListener("input", () => { limit = PAGE; renderTable(); });
   $("partner-add").addEventListener("click", () => edit(null));
-  $("export").addEventListener("click", exportExcel);
+  for (const button of exportButtons()) button.addEventListener("click", () => exportFile(button.dataset.export));
 }

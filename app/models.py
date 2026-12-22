@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-AttributeType = Literal["text", "number", "date", "boolean", "select", "multi", "links"]
+AttributeType = Literal["text", "number", "date", "boolean", "select", "multi", "links", "contacts"]
 DocumentKind = Literal["nda", "cooperation", "other"]
 
 
@@ -14,6 +14,7 @@ class AttributeIn(BaseModel):
     type: AttributeType = "text"
     required: bool = False
     options: list[str] = []  # nur bei Typ "select" und "multi"
+    depends_on: int | None = None  # ID eines Ja/Nein-Attributs: nur ausfüllbar, wenn dort „Ja“ steht
 
     @field_validator("name", mode="before")
     @classmethod

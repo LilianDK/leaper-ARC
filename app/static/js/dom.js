@@ -9,6 +9,12 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
 /** Eintrag eines Link-Attributs. Das Backend lässt nur http- und https-Links zu. */
 export const linkHtml = ({ label, url }) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label));
 
+/** Ansprechpartner mit seiner Adresse. Das Backend prüft die Adresse. */
+export function contactHtml({ label, email }) {
+  const mail = email && `<a href="mailto:${esc(encodeURIComponent(email).replace("%40", "@"))}">${esc(email)}</a>`;
+  return label === email ? mail : [esc(label), mail].filter(Boolean).join(" ");
+}
+
 /** Text in die Zwischenablage legen. Ohne https gibt es navigator.clipboard nicht, dann über ein Hilfsfeld. */
 export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* weiter mit dem Hilfsfeld */ }

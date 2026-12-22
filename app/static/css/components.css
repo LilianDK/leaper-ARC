@@ -41,7 +41,7 @@
 /* ---------- Attributliste (Admin) ---------- */
 .attr-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 140px 110px minmax(0, 1.2fr) 108px;
+  grid-template-columns: 28px minmax(0, 1fr) 140px 110px minmax(0, 1.2fr) minmax(0, 0.9fr) 108px;
   gap: var(--space-2); align-items: center; padding: var(--space-1) 0;
 }
 .attr-row + .attr-row:not(.attr-head) { border-top: var(--border-width) dashed var(--line); padding-top: var(--space-2); }
@@ -56,9 +56,9 @@
 .removed button { padding: 2px var(--space-2); font-size: var(--text-sm); }
 @media (max-width: 760px) {
   .attr-row { grid-template-columns: 24px minmax(0, 1fr) 108px; }
-  .attr-row > .attr-required, .attr-row > .attr-options { grid-column: 2 / -1; }
+  .attr-row > .attr-required, .attr-row > .attr-options, .attr-row > .attr-depends { grid-column: 2 / -1; }
   .attr-row > .attr-actions { grid-column: 3; }
-  .attr-row > select { grid-column: 2; }
+  .attr-row > select:not(.attr-depends) { grid-column: 2; }
   .attr-head { display: none; }
 }
 
@@ -84,6 +84,15 @@ tbody tr:hover { background: var(--surface-2); }
 tbody tr.editing { background: var(--surface-2); }
 tbody tr.editing td { padding: var(--space-2) 6px; min-width: 150px; }
 tbody tr.editing td:first-child { box-shadow: inset var(--accent-bar) 0 0 var(--primary); padding-left: 10px; }
+.locked { padding: var(--control-padding-y) 0; color: var(--muted); }
+.locked small { display: block; }
+.mismatch { color: var(--warn); }
+.row-error div { position: sticky; left: var(--space-3); width: max-content; max-width: 90vw; white-space: normal; }  /* bleibt beim Querscrollen sichtbar */
+.tier { display: inline-block; min-width: 56px; padding: 0 8px; border-radius: 10px; color: var(--on-tier); font-size: var(--text-xs); font-weight: var(--weight-bold); line-height: 20px; text-align: center; }
+.tier.platin { background: var(--tier-platin); }
+.tier.gold { background: var(--tier-gold); }
+.tier.silber { background: var(--tier-silber); }
+.tier.stein { background: var(--tier-stein); color: var(--on-tier-stein); }
 /* Einträge sind einzeilig, bis man sie aufklappt */
 tr.short td { max-width: 240px; padding-top: 5px; padding-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 tr.short td.group { max-width: 260px; }

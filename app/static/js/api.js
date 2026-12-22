@@ -45,9 +45,9 @@ export const api = {
   updateRelease: (id, release) => request(`api/releases/${id}`, json("PUT", release)),
   deleteRelease: (id, revision) => request(`api/releases/${id}?revision=${revision}`, { method: "DELETE" }),
 
-  async exportExcel() {
-    const r = await send("api/export");
-    const name = (r.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1] || "geschaeftspartner.xlsx";
+  async exportFile(format) {
+    const r = await send(`api/export?format=${format}`);
+    const name = (r.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1] || `geschaeftspartner.${format}`;
     return { blob: await r.blob(), name };
   },
 };

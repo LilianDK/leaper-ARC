@@ -133,9 +133,9 @@ def test_excel_ohne_formeln(client):
     create(client, Name="=1+1", Ort="Köln")
     r = client.get("/api/export", headers=USER)
     ws = load_workbook(io.BytesIO(r.content)).active
-    assert [c.value for c in ws[1]][:3] == ["ID", "Name", "Art"]
+    assert [c.value for c in ws[1]][:3] == ["ID", "Stufe", "Name"]
     assert ws["A2"].value == "leaper-001"
-    assert ws["B2"].value == "=1+1" and ws["B2"].data_type == "s"
+    assert ws["C2"].value == "=1+1" and ws["C2"].data_type == "s"
 
 
 def test_fremde_seiten_duerfen_nicht_schreiben(client):

@@ -20,6 +20,9 @@ function daysLeft(d) {
   return Math.round((Date.parse(d.valid_until) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
 }
 
+/** Unbefristet oder noch nicht abgelaufen. */
+export const isValid = (d) => !d.valid_until || daysLeft(d) >= 0;
+
 function expiry(d) {
   if (!d.valid_until) return { level: "ok", text: "unbefristet" };
   const days = daysLeft(d);

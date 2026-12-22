@@ -10,14 +10,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import config
-from value_types import as_date, convert, display
+from value_types import as_date, contacts_from_text, convert, display
 
 DB_FILE = Path(config.DATA_DIR) / "leaper.db"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS attributes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, type TEXT NOT NULL, required INTEGER NOT NULL,
-  options TEXT NOT NULL, position INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1);
+  options TEXT NOT NULL, position INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1, depends_on INTEGER);
 CREATE TABLE IF NOT EXISTS partners (
   id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL, updated_by TEXT NOT NULL);
@@ -36,8 +36,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 DEFAULT_ATTRIBUTES = [
     ("Name", "text", True, []),
     ("Art", "select", False, ["Kunde", "Lieferant", "Partner"]),
-    ("Ansprechpartner", "text", False, []),
-    ("E-Mail", "text", False, []),
+    ("Ansprechpartner", "contacts", False, []),
     ("Telefon", "text", False, []),
     ("Ort", "text", False, []),
 ]
@@ -93,6 +92,8 @@ def init() -> None:
     with _db() as con:
         if "url" not in {r["name"] for r in con.execute("PRAGMA table_info(documents)")}:  # Stand vor 1.3.0
             con.execute("ALTER TABLE documents ADD COLUMN url TEXT")
+        if "depends_on" not in {r["name"] for r in con.execute("PRAGMA table_info(attributes)")}:  # Stand vor 1.5.0
+            con.execute("ALTER TABLE attributes ADD COLUMN depends_on INTEGER")
         if con.execute("INSERT OR IGNORE INTO meta VALUES ('revision', 1)").rowcount:
             _add_defaults(con, DEFAULT_ATTRIBUTES)
         if con.execute("INSERT OR IGNORE INTO meta VALUES ('attributes_1_1', 1)").rowcount:
@@ -101,6 +102,47 @@ def init() -> None:
             _industries_to_boolean(con)
             if not any("kritis" in a["name"].casefold() for a in _attributes(con)):  # auch kein selbst angelegtes
                 _add_defaults(con, [KRITIS])
+        if con.execute("INSERT OR IGNORE INTO meta VALUES ('attributes_1_5', 1)").rowcount:
+            _merge_contacts(con)
+            _add_internal_contacts(con)
+
+
+def _add_internal_contacts(con) -> None:
+    """„Interne Kontakte“ direkt hinter den Ansprechpartnern, sonst am Ende. Gibt es den Namen schon, passiert nichts."""
+    existing = _attributes(con)
+    if any(a["name"].casefold() == "interne kontakte" for a in existing):
+        return
+    after = next((a["id"] for a in existing if a["active"] and a["type"] == "contacts"), None)
+    row = con.execute("SELECT position FROM attributes WHERE id = ?", (after,)).fetchone()
+    position = row["position"] + 1 if row else len(existing)
+    con.execute("UPDATE attributes SET position = position + 1 WHERE position >= ?", (position,))
+    _insert_attribute(con, {"name": "Interne Kontakte", "type": "contacts", "required": False, "options": []}, position)
+    con.execute("UPDATE meta SET value = value + 1 WHERE key = 'revision'")
+
+
+def _merge_contacts(con) -> None:
+    """Seit 1.5.0 hat ein Partner mehrere Ansprechpartner mit E-Mail. Die Textfelder „Ansprechpartner“ und „E-Mail“ werden
+    dafür zusammengeführt. Die alten Felder bleiben ausgeblendet erhalten, sofern etwas darin stand."""
+    texts = {a["name"].casefold(): a for a in _active(con) if a["type"] == "text"}
+    names, emails = texts.get("ansprechpartner"), texts.get("e-mail") or texts.get("email")
+    if names is None:
+        return
+    old = [a for a in (names, emails) if a]
+    rows = [(r["id"], json.loads(r["data"])) for r in con.execute("SELECT id, data FROM partners").fetchall()]
+    position = con.execute("SELECT position FROM attributes WHERE id = ?", (names["id"],)).fetchone()["position"]
+    for a in old:
+        if any(data.get(str(a["id"])) for _, data in rows):
+            con.execute("UPDATE attributes SET name = ?, active = 0 WHERE id = ?", (f"{a['name']} (Text)", a["id"]))
+        else:
+            con.execute("DELETE FROM attributes WHERE id = ?", (a["id"],))
+    new = _insert_attribute(con, {**names, "type": "contacts"}, position)
+    for partner_id, data in rows:
+        texts = [data.get(str(a["id"])) if a else None for a in (names, emails)]
+        if any(texts):
+            data[str(new)] = convert(contacts_from_text(*texts), {"type": "contacts"})
+            con.execute("UPDATE partners SET data = ?, version = version + 1 WHERE id = ?",
+                        (json.dumps(data, ensure_ascii=False), partner_id))
+    con.execute("UPDATE meta SET value = value + 1 WHERE key = 'revision'")
 
 
 def _industries_to_boolean(con) -> None:
@@ -138,14 +180,15 @@ def _add_defaults(con, defaults: list[tuple]) -> None:
 
 # ---------- Attribute ----------
 def _insert_attribute(con, a: dict, position: int) -> int:
-    return con.execute("INSERT INTO attributes (name, type, required, options, position) VALUES (?, ?, ?, ?, ?)",
-                       (a["name"], a["type"], a["required"], json.dumps(a["options"], ensure_ascii=False), position)).lastrowid
+    return con.execute("INSERT INTO attributes (name, type, required, options, position, depends_on) VALUES (?, ?, ?, ?, ?, ?)",
+                       (a["name"], a["type"], a["required"], json.dumps(a["options"], ensure_ascii=False), position,
+                        a.get("depends_on"))).lastrowid
 
 
 def _attributes(con) -> list[dict]:
     rows = con.execute("SELECT * FROM attributes ORDER BY position, id")
     return [{"id": r["id"], "name": r["name"], "type": r["type"], "required": bool(r["required"]),
-             "options": json.loads(r["options"]), "active": bool(r["active"])} for r in rows]
+             "options": json.loads(r["options"]), "active": bool(r["active"]), "depends_on": r["depends_on"]} for r in rows]
 
 
 def _active(con) -> list[dict]:
@@ -185,6 +228,17 @@ def _convert_existing(con, attribute: dict, old_type: str) -> None:
                        f"nicht, z. B. {examples}. Bitte zuerst die Werte in der Tabelle anpassen.")
 
 
+def _check_dependencies(wanted: list[dict]) -> None:
+    by_id = {a["id"]: a for a in wanted if a["id"] is not None}
+    for a in wanted:
+        if a["depends_on"] is None:
+            continue
+        if a["type"] == "boolean":  # hält die Regel einstufig und schließt Kreise aus
+            raise Invalid(f"„{a['name']}“: Ein Ja/Nein-Attribut kann nicht von einem anderen abhängen.")
+        if by_id.get(a["depends_on"], {}).get("type") != "boolean":
+            raise Invalid(f"„{a['name']}“ hängt von einem Attribut ab, das es nicht als Ja/Nein gibt.")
+
+
 def save_attributes(revision: int, wanted: list[dict]) -> dict:
     """Die ganze Liste speichern. Aktive Attribute, die darin fehlen, werden ausgeblendet."""
     names = [a["name"].casefold() for a in wanted]
@@ -193,6 +247,7 @@ def save_attributes(revision: int, wanted: list[dict]) -> dict:
     ids = [a["id"] for a in wanted if a["id"] is not None]
     if len(ids) != len(set(ids)):
         raise Invalid("Ein Attribut kommt doppelt vor.")
+    _check_dependencies(wanted)
     with _db() as con:
         if _schema(con)["revision"] != revision:
             raise Conflict("Die Attribute wurden inzwischen geändert. Bitte die Seite neu laden.")
@@ -207,9 +262,9 @@ def save_attributes(revision: int, wanted: list[dict]) -> dict:
             old = existing[a["id"]]
             if (a["type"], a["options"]) != (old["type"], old["options"]):
                 _convert_existing(con, a, old["type"])
-            con.execute("UPDATE attributes SET name = ?, type = ?, required = ?, options = ?, position = ?, active = 1 "
-                        "WHERE id = ?", (a["name"], a["type"], a["required"],
-                                         json.dumps(a["options"], ensure_ascii=False), position, a["id"]))
+            con.execute("UPDATE attributes SET name = ?, type = ?, required = ?, options = ?, position = ?, active = 1, "
+                        "depends_on = ? WHERE id = ?", (a["name"], a["type"], a["required"],
+                                         json.dumps(a["options"], ensure_ascii=False), position, a["depends_on"], a["id"]))
         con.execute("UPDATE meta SET value = value + 1 WHERE key = 'revision'")
         return _schema(con)
 
@@ -247,7 +302,13 @@ def _merge(attributes: list[dict], data: dict, values: dict) -> dict:
         except ValueError as exc:
             problems.append(f"{by_id[key]['name']}: {exc}")
     for a in attributes:
-        if a["required"] and merged.get(str(a["id"])) is None:
+        key, needs = str(a["id"]), a["depends_on"] and str(a["depends_on"])
+        if needs and merged.get(needs) is not True:
+            # Werte aus der Zeit vor der Regel dürfen stehen bleiben, solange sich an ihnen nichts ändert
+            old = data.get(key) == merged.get(key) and data.get(needs) is not True
+            if merged.get(key) is not None and not old:
+                problems.append(f"{a['name']}: nur möglich, wenn „{by_id[a['depends_on']]['name']}“ auf Ja steht")
+        elif a["required"] and merged.get(key) is None:
             problems.append(f"{a['name']}: Pflichtfeld")
     if problems:
         raise Invalid("; ".join(dict.fromkeys(problems)))
