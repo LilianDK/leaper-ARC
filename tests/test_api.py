@@ -61,10 +61,10 @@ def test_partner_pflegen_als_normaler_nutzer(client):
 def test_nur_nutzer_admin_loescht_partner(client):
     url = f"/api/partners/{create(client, Name='A').json()['id']}?version=1"
     for who in (USER, ADMIN, {**USER, "x-test-name": "admin"}, {**ADMIN, "x-test-name": "Admin"}):
-        assert client.get("/api/me", headers=who).json()["may_delete_partners"] is False
+        assert client.get("/api/me", headers=who).json()["may_delete"] is False
         assert client.delete(url, headers=who).status_code == 403
     assert len(table(client)["partners"]) == 1
-    assert client.get("/api/me", headers=DELETER).json()["may_delete_partners"] is True
+    assert client.get("/api/me", headers=DELETER).json()["may_delete"] is True
     assert client.delete(url, headers=DELETER).status_code == 204
 
 

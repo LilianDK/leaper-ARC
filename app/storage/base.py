@@ -52,6 +52,7 @@ def transaction():
     """Eine Transaktion. BEGIN IMMEDIATE, damit Prüfen und Schreiben nicht von anderen unterbrochen werden."""
     con = sqlite3.connect(DB_FILE, timeout=10, isolation_level=None)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA secure_delete = ON")  # Gelöschtes auch in der Datei überschreiben, es sind Personendaten
     try:
         con.execute("BEGIN IMMEDIATE")
         yield con

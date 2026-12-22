@@ -1,4 +1,4 @@
-// Umschalten zwischen Tabelle, Graph und Dokumenten
+// Umschalten zwischen Tabelle, Graph, Dokumenten und der Prüfung von Personendaten
 import { $ } from "./dom.js";
 import { openPanel } from "./shares.js";
 import { renderTable } from "./table.js";
@@ -6,8 +6,9 @@ import { isEditing } from "./table-edit.js";
 import { filterDocuments, initDocuments, renderDue } from "./documents.js";
 import { initNotes } from "./notes.js";
 import { initGraph, renderGraph } from "./graph.js";
+import { initReview, openReview } from "./review.js";
 
-const NAMES = ["table", "graph", "documents"];
+const NAMES = ["table", "graph", "documents", "review"];
 let current = "table";
 
 function show(name) {
@@ -16,6 +17,7 @@ function show(name) {
     $(`view-${n}`).hidden = n !== name;
     $(`tab-${n}`).setAttribute("aria-pressed", String(n === name));
   });
+  if (name === "review") openReview();
   if (name === "graph") {
     renderGraph();
     document.querySelector(".tabs").scrollIntoView({ block: "start" });  // der Graph braucht die ganze Höhe
@@ -28,12 +30,15 @@ function showDocuments(partnerId) { filterDocuments(partnerId); show("documents"
 export function refreshView() {
   if (current === "graph") renderGraph();
   if (current === "documents") filterDocuments(null);
+  if (current === "review") openReview();
 }
 
 export function initViews() {
   $("tab-table").addEventListener("click", () => show("table"));
   $("tab-graph").addEventListener("click", () => show("graph"));
   $("tab-documents").addEventListener("click", () => showDocuments(null));
+  $("tab-review").addEventListener("click", () => show("review"));
+  initReview(renderTable);
   initDocuments(renderTable);
   initNotes(renderTable);
   initGraph((id) => {

@@ -20,7 +20,8 @@ export const state = {
   shares: [],       // Beteiligungen: { parent, child, percent }, percent = null bei unbekanntem Anteil
   documents: [],    // Dokumentenablage: Links und Pfade, dazu ältere Dateien
   notes: [],
-  me: { name: "", admin: false, may_delete_partners: false },
+  review_months: 12,  // so lange gilt die Prüfung einer Person
+  me: { name: "", admin: false, may_delete: false },
   portalUrl: "/",
 };
 

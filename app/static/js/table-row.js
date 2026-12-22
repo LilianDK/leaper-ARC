@@ -4,6 +4,7 @@ import { attributeOf, state } from "./state.js";
 import { documentCell } from "./documents.js";
 import { dayText, isEmpty, plain } from "./format.js";
 import { noteCell, notesOf } from "./notes.js";
+import { dueMark } from "./review.js";
 import { daughters, groupCell, isOpen, mothers } from "./shares.js";
 import { tierHtml } from "./tiers.js";
 
@@ -11,7 +12,7 @@ import { tierHtml } from "./tiers.js";
 function show(value, type) {
   if (isEmpty(value)) return '<span class="null">–</span>';
   if (type === "links") return value.map((l) => `<span class="line">${linkHtml(l)}</span>`).join("");
-  if (type === "contacts") return value.map((c) => `<span class="line">${contactHtml(c)}</span>`).join("");
+  if (type === "contacts") return value.map((c) => `<span class="line">${contactHtml(c)}${dueMark([c])}</span>`).join("");
   return esc(plain(value, type));
 }
 
@@ -31,7 +32,7 @@ function cell(p, a, unfolded) {
   if (a.type === "links" && value?.length > 1) return `<td><button class="link" type="button" data-fold="${p.id}">${value.length} ${esc(a.name)}</button></td>`;
   if (a.type === "contacts" && value) {
     const more = value.length > 1 ? ` <span class="share-info">+${value.length - 1}</span>` : "";
-    return `<td title="${esc(plain(value, a.type))}"><button class="link" type="button" data-fold="${p.id}">${esc(value[0].label)}${more}</button></td>`;
+    return `<td title="${esc(plain(value, a.type))}"><button class="link" type="button" data-fold="${p.id}">${esc(value[0].label)}${more}</button>${dueMark(value)}</td>`;
   }
   return `<td${value?.length > 15 && a.type !== "links" ? ` title="${esc(plain(value, a.type))}"` : ""}>${mismatch(p, a)}${show(value, a.type)}</td>`;
 }
@@ -52,7 +53,7 @@ export function partnerRow(p, view) {
   const actions = view.asking
     ? `${deleteQuestion(p.id)} <button class="primary" type="button" data-act="delete" data-id="${p.id}">Ja</button>
        <button class="ghost" type="button" data-act="keep">Nein</button>`
-    : `<button class="secondary" type="button" data-act="edit" data-id="${p.id}" ${off}>Bearbeiten</button>${state.me.may_delete_partners
+    : `<button class="secondary" type="button" data-act="edit" data-id="${p.id}" ${off}>Bearbeiten</button>${state.me.may_delete
       ? ` <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>` : ""}`;
   const open = view.unfolded;
   const toggle = `<button class="fold" type="button" data-fold="${p.id}" aria-expanded="${open}" aria-label="${p.number} ${open ? "zuklappen" : "aufklappen"}">${open ? "▾" : "▸"}</button>`;

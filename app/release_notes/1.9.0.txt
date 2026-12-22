@@ -1,0 +1,17 @@
+2026-12-22
+
+Neuer Reiter „Prüfen“: Er zeigt Personen, deren Name und E-Mail länger niemand bestätigt hat.
+
+Als Nutzer möchte ich sehen, welche Personendaten länger nicht geprüft wurden, damit wir keine veralteten Angaben speichern.
+- Der Reiter zeigt die Anzahl der fälligen Personen, in der Tabelle steht „prüfen“ daneben.
+- Vorhandene Personen zählen ab der letzten Änderung ihres Geschäftspartners.
+
+Als Nutzer möchte ich eine Person mit einem Klick als „Noch aktuell“ bestätigen, damit die Frist neu beginnt.
+- Datum und Nutzer der letzten Prüfung sind sichtbar.
+
+Als Nutzer „admin“ möchte ich nicht mehr benötigte Personen auf Knopfdruck löschen, damit wir den Datenschutz einhalten.
+- Vor dem Löschen fragt die App nach. Von selbst löscht sie nichts.
+- Die Person verschwindet auch aus den entfernten Feldern dieses Geschäftspartners. Notizen bitte selbst prüfen.
+
+Als Admin möchte ich die Prüffrist einstellen, damit sie zu unseren Vorgaben passt.
+- Voreingestellt sind 12 Monate.

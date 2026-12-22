@@ -143,10 +143,15 @@ def test_abhaengigkeit_nur_von_ja_nein(client):
     assert save(client, [a for a in attributes if a["name"] != "Industrie A"]).status_code == 400
 
 
+def plain(people):
+    """Personen ohne die Prüfangaben, siehe test_contacts.py"""
+    return people and [{"label": c["label"], "email": c["email"]} for c in people]
+
+
 def test_mehrere_ansprechpartner(client):
     contacts = [{"label": "Anna Beck", "email": "anna@a.example"}, {"label": "", "email": "info@a.example"}, {"label": " ", "email": ""}]
     r = create(client, Name="A", Ansprechpartner=contacts)
-    assert r.json()["values"][str(ids(client)["Ansprechpartner"])] == [contacts[0], {"label": "info@a.example", "email": "info@a.example"}]
+    assert plain(r.json()["values"][str(ids(client)["Ansprechpartner"])]) == [contacts[0], {"label": "info@a.example", "email": "info@a.example"}]
     for bad in ("anna", "a b@c.example", "a@b?cc=x@y.example", "<a@b.example>"):
         assert create(client, Name="B", Ansprechpartner=[{"label": "x", "email": bad}]).status_code == 400
 
@@ -176,7 +181,7 @@ def test_ansprechpartner_und_email_werden_zusammengefuehrt(client):
     t, i = table(client), ids(client)
     assert "E-Mail" not in i and [a["name"] for a in t["removed"]] == ["Ansprechpartner (Text)", "E-Mail (Text)"]
     values = [p["values"][str(i["Ansprechpartner"])] for p in t["partners"]]
-    assert values == [[{"label": "Anna Beck", "email": "a@x.example"}], None]
+    assert [plain(v) for v in values] == [[{"label": "Anna Beck", "email": "a@x.example"}], None]
     names = [a["name"] for a in t["attributes"]]
     assert names[names.index("Ansprechpartner") + 1] == "Interne Kontakte"
     version = t["revision"]

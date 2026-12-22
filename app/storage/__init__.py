@@ -5,6 +5,6 @@
   attributes.py, partners.py, shares.py, documents.py, notes.py, releases.py
   table.py       alles zusammen für Tabelle und Export
 """
-from storage import attributes, documents, notes, partners, releases, shares, table
+from storage import attributes, contacts, documents, notes, partners, releases, shares, table
 from storage.base import Conflict, Forbidden, Invalid, NotFound
 from storage.migrations import init
