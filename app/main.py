@@ -25,8 +25,8 @@ import config
 import documents
 import storage
 import tracing
-from excel import build_workbook
-from models import AttributesIn, DocumentIn, DocumentNew, NoteNew, NoteUpdate, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
+from excel import build_contacts, build_workbook
+from models import AttributesIn, ContactsExport, DocumentIn, DocumentNew, NoteNew, NoteUpdate, PartnerIn, PartnerUpdate, ReleaseIn, ReleaseUpdate, ShareIn
 from portal import User, admin_user, current_user
 from yaml_export import build_yaml
 
@@ -221,15 +221,28 @@ EXPORTS = {
 }
 
 
+def download(content: bytes, name: str, format: str) -> Response:
+    filename = f"{name}_{datetime.now():%Y%m%d_%H%M%S}.{format}"
+    return Response(content, media_type=EXPORTS[format][1], headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
 @app.get("/api/export")
 def export(format: Literal["xlsx", "yaml"] = "xlsx", user: User = Depends(current_user)):
-    build, media_type = EXPORTS[format]
+    build, _ = EXPORTS[format]
     with traced("export-yaml" if format == "yaml" else "export-excel", user) as span:
         table = storage.load_table()
         content = build(table["attributes"], table["partners"], table["shares"], table["documents"], table["notes"])
         span.update(output={"partners": len(table["partners"])})
-    filename = f"geschaeftspartner_{datetime.now():%Y%m%d_%H%M%S}.{format}"
-    return Response(content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+    return download(content, "geschaeftspartner", format)
+
+
+@app.post("/api/export/contacts")
+def export_contacts(body: ContactsExport, user: User = Depends(current_user)):
+    """Kontakte aller Geschäftspartner, die an einer der gewählten OPIDs hängen."""
+    with traced("export-contacts", user, content=body.model_dump(), links=len(body.links)):
+        table = storage.load_table()
+        content = build_contacts(table["attributes"], table["partners"], [(link.attribute, link.label) for link in body.links])
+    return download(content, "kontakte", "xlsx")
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "DELETE"], include_in_schema=False)

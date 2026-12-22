@@ -27,6 +27,13 @@ export async function copyText(text) {
   return done;
 }
 
+/** Heruntergeladene Datei { blob, name } speichern. */
+export function saveFile({ blob, name }) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 /** Fehlermeldung in einem Meldungsfeld anzeigen. */
 export const errorHtml = (text) => `<span class="status-err">${esc(text)}</span>`;
 

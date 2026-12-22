@@ -85,6 +85,42 @@ def _notes_sheet(ws, attributes: list[dict], partners: list[dict], notes: list[d
     ws.auto_filter.ref = ws.dimensions
 
 
+def build_contacts(attributes: list[dict], partners: list[dict], links: list[tuple[int, str]]) -> bytes:
+    """Alle Personen der Partner, die an einem der Einträge (Attribut-ID, Bezeichnung) hängen, z. B. an einer OPID.
+
+    Je OPID eine eigene Zeile. Partner ohne Kontakt stehen ebenfalls darin, damit auffällt, wo jemand fehlt.
+    """
+    wanted = {(attribute, label.casefold()) for attribute, label in links}
+    link_attributes = [a for a in attributes if a["type"] == "links"]
+    people = [a for a in attributes if a["type"] == "contacts"]
+    rows = []
+    for p in partners:
+        contacts = [(a["name"], "" if c["label"] == c["email"] else c["label"], c["email"]) for a in people for c in p["values"][a["id"]] or []]
+        for a in link_attributes:
+            for link in p["values"][a["id"]] or []:
+                if (a["id"], link["label"].casefold()) in wanted:
+                    rows += [(link["label"], p["number"], _label(p, attributes), *c) for c in contacts or [("kein Kontakt hinterlegt", "", "")]]
+    rows.sort(key=lambda r: r[0].casefold())  # stabil, innerhalb einer OPID bleibt die Reihenfolge der Partner
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Kontakte"
+    columns = [(" / ".join(a["name"] for a in link_attributes), 20), ("ID", 12), ("Unternehmen", 40), ("Kontaktart", 24), ("Name", 30), ("E-Mail", 40)]
+    for col, (title, width) in enumerate(columns, 1):
+        _head(ws, col, title)
+        ws.column_dimensions[get_column_letter(col)].width = width
+    for row, values in enumerate(rows, 2):
+        for col, text in enumerate(values, 1):
+            _write(ws.cell(row, col), text or None, "text")
+        if values[-1]:
+            ws.cell(row, 6).hyperlink = f"mailto:{values[-1]}"
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
 def build_workbook(attributes: list[dict], partners: list[dict], shares: list[dict], documents: list[dict],
                    notes: list[dict]) -> bytes:
     wb = Workbook()

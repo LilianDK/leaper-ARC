@@ -25,6 +25,12 @@ function detailText(detail) {
 
 const json = (method, data) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 
+/** Datei als { blob, name }. Den Namen legt das Backend fest. */
+async function file(path, options) {
+  const r = await send(path, options);
+  return { name: r.headers.get("Content-Disposition").match(/filename="(.+)"/)[1], blob: await r.blob() };
+}
+
 export const api = {
   info: () => request("api/info"),
   me: () => request("api/me"),
@@ -49,9 +55,7 @@ export const api = {
   updateRelease: (id, release) => request(`api/releases/${id}`, json("PUT", release)),
   deleteRelease: (id, revision) => request(`api/releases/${id}?revision=${revision}`, { method: "DELETE" }),
 
-  async exportFile(format) {
-    const r = await send(`api/export?format=${format}`);
-    const name = (r.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1] || `geschaeftspartner.${format}`;
-    return { blob: await r.blob(), name };
-  },
+  exportFile: (format) => file(`api/export?format=${format}`),
+  /** links: [{ attribute, label }] */
+  exportContacts: (links) => file("api/export/contacts", json("POST", { links })),
 };

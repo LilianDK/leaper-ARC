@@ -5,6 +5,7 @@
 // Unternehmen mit derselben OPID (gleiche Bezeichnung) hängen am selben Knoten.
 import { $, esc, linkHtml } from "./dom.js";
 import { state } from "./state.js";
+import { chooseOnly, exportContacts, filteredPartners, initLinkFilter, isChosen, linkKey, renderLinkFilter } from "./link-filter.js";
 import { daughters, label, mothers, numberOf, percentText } from "./shares.js";
 
 const MANY_SHARES = 25;  // darüber stehen Anteile nur am angeklickten Knoten, sonst überdecken sie sich
@@ -29,24 +30,25 @@ const pillarsShown = () => shown.get("pillars") ?? true;
 
 // ---------- Daten: Knoten { key, kind: "group" | "partner" | "link", name } und Kanten { from, to, share? } ----------
 function build() {
-  const values = new Map(), partners = state.partners.map((p) => ({ key: `p${p.id}`, kind: "partner", id: p.id, name: label(p.id) }));
+  const values = new Map(), visible = filteredPartners(), partners = visible.map((p) => ({ key: `p${p.id}`, kind: "partner", id: p.id, name: label(p.id) }));
   edges = [];
   const connect = (a, kind, name, partner) => {
-    const key = `a${a.id}:${name.toLowerCase()}`;
+    const key = linkKey(a.id, name);
     if (!values.has(key)) values.set(key, { key, kind, name, attribute: a, count: 0, urls: new Map() });
     values.get(key).count += 1;
     edges.push({ from: key, to: partner.key });
     return values.get(key);
   };
-  state.partners.forEach((p, i) => {
+  visible.forEach((p, i) => {
     if (pillarsShown()) for (const a of pillarPair()) if (p.values[a.id] === true) connect(a, "group", a.name, partners[i]);
     for (const a of groupable().filter(isShown)) for (const name of [p.values[a.id] ?? []].flat()) connect(a, "group", name, partners[i]);
-    for (const a of linkAttributes().filter(isShown)) for (const l of p.values[a.id] ?? []) {
+    for (const a of linkAttributes().filter(isShown)) for (const l of (p.values[a.id] ?? []).filter((x) => isChosen(linkKey(a.id, x.label)))) {
       const node = connect(a, "link", l.label, partners[i]);
       if (l.url) node.urls.set(l.url, l);
     }
   });
-  if ($("graph-shares").checked) edges.push(...state.shares.map((s) => ({ from: `p${s.parent}`, to: `p${s.child}`, share: s })));
+  const ids = new Set(visible.map((p) => p.id));
+  if ($("graph-shares").checked) edges.push(...state.shares.filter((s) => ids.has(s.parent) && ids.has(s.child)).map((s) => ({ from: `p${s.parent}`, to: `p${s.child}`, share: s })));
   nodes = [...partners, ...values.values()];
   byKey = new Map(nodes.map((n) => [n.key, n]));
 }
@@ -100,7 +102,8 @@ function buildLayers() {
   layers = [
     ...(pillars ? [{ kind: "pillars", areas: [area(of(pillars[0]), 0, 1.5), area(of(pillars[1]), 1.5, 3)] }] : []),
     ...groupable().map((a) => ({ title: a.name, kind: "group", areas: [area(of(a))] })),
-    ...levels.map((list, i) => ({ title: title(i), kind: "partner", areas: partnerAreas(list) })),
+    ...[...levels.entries()].filter(([, list]) => list)  // Stufen können durch den Filter leer sein
+      .map(([i, list]) => ({ title: title(i), kind: "partner", areas: partnerAreas(list) })),
     ...linkAttributes().map((a) => ({ title: a.name, kind: "link", areas: [area(of(a))] })),
   ].filter((l) => l.areas.some((r) => r.nodes.length));
 }
@@ -256,6 +259,7 @@ function drawInfo() {
     if (n.attribute.name !== n.name) parts.push(esc(n.attribute.name));
     parts.push(...[...n.urls.values()].map((l) => linkHtml({ label: "Link öffnen", url: l.url })));
     parts.push(near.map((o) => esc(o.name)).sort(byName).join(", "));
+    if (n.kind === "link") parts.push('<button class="link" type="button" data-only>Danach filtern</button>', '<button class="link" type="button" data-contacts>Kontakte als Excel</button>');
   }
   $("graph-info").innerHTML = `<strong>${esc(n.name)}</strong> · ${parts.filter(Boolean).join(" · ")}`;
 }
@@ -266,6 +270,7 @@ export function renderGraph() {
   $("graph-attributes").innerHTML = (pair.length ? option("pillars", pair.map((a) => a.name).join(" / "), pillarsShown()) : "")
     + [...groupable(), ...linkAttributes()].map((a) => option(a.id, a.name, isShown(a))).join("");
   $("graph-hint").hidden = pair.length > 0 || groupable().length > 0;
+  renderLinkFilter();
   build();
   buildLayers();
   if (!nodes.some((n) => n.key === selected)) selected = null;
@@ -313,6 +318,7 @@ function initPointer(svg) {
 
 /** open(id) zeigt einen Geschäftspartner in der Tabelle. */
 export function initGraph(open) {
+  initLinkFilter(renderGraph);
   initPointer($("graph"));
   $("graph-attributes").addEventListener("change", (e) => {
     const { layer } = e.target.dataset;
@@ -324,5 +330,10 @@ export function initGraph(open) {
   $("graph-in").addEventListener("click", () => zoom(0.8));
   $("graph-out").addEventListener("click", () => zoom(1.25));
   $("graph-fit").addEventListener("click", fit);
-  $("graph-info").addEventListener("click", (e) => { if (e.target.dataset.open) open(Number(e.target.dataset.open)); });
+  $("graph-info").addEventListener("click", (e) => {
+    const { open: id, only, contacts } = e.target.dataset;
+    if (id) open(Number(id));
+    if (only !== undefined) { chooseOnly(selected); renderGraph(); }
+    if (contacts !== undefined) exportContacts([selected]);
+  });
 }

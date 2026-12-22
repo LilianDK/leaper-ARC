@@ -1,5 +1,5 @@
 // Tabelle der Geschäftspartner: suchen, sortieren, aufklappen, direkt in der Zeile bearbeiten
-import { $, contactHtml, esc, errorHtml, linkHtml } from "./dom.js";
+import { $, contactHtml, esc, errorHtml, linkHtml, saveFile } from "./dom.js";
 import { api } from "./api.js";
 import { PAIRS, state } from "./state.js";
 import { clearNotice, showError } from "./notice.js";
@@ -310,10 +310,7 @@ const actions = {
 
 async function exportFile(format) {
   try {
-    const { blob, name } = await api.exportFile(format);
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveFile(await api.exportFile(format));
   } catch (err) { showError(err); }
 }
 

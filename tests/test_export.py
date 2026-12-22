@@ -4,7 +4,7 @@ from datetime import date
 import yaml
 from openpyxl import load_workbook
 
-from test_api import USER, create
+from test_api import USER, create, ids
 from test_documents import LINK, add
 from test_shares import link
 
@@ -36,3 +36,32 @@ def test_export_enthaelt_alles(client):
 def test_export_nur_angemeldet_und_nur_bekannte_formate(client):
     assert client.get("/api/export?format=yaml").status_code == 401
     assert client.get("/api/export?format=csv", headers=USER).status_code in (400, 422)
+
+
+def test_kontakte_zu_opid(client):
+    def person(name, email):
+        return {"label": name, "email": email}
+
+    def opids(*names):
+        return [{"label": n, "url": ""} for n in names]
+
+    create(client, Name="A", OPID=opids("OP-1", "OP-2"), Ansprechpartner=[person("Anna", "a@x.example"), person("", "info@x.example")],
+           **{"Interne Kontakte": [person("=Ole", "")]})
+    create(client, Name="B", OPID=opids("op-1"))
+    create(client, Name="C", OPID=opids("OP-3"), Ansprechpartner=[person("Carl", "c@x.example")])
+    opid = ids(client)["OPID"]
+
+    def rows(*labels):
+        r = client.post("/api/export/contacts", json={"links": [{"attribute": opid, "label": n} for n in labels]}, headers=USER)
+        assert 'filename="kontakte_' in r.headers["content-disposition"]
+        return [list(row) for row in load_workbook(io.BytesIO(r.content)).active.iter_rows(values_only=True)]
+
+    assert rows("OP-1") == [
+        ["OPID", "ID", "Unternehmen", "Kontaktart", "Name", "E-Mail"],
+        ["OP-1", "leaper-001", "A", "Ansprechpartner", "Anna", "a@x.example"],
+        ["OP-1", "leaper-001", "A", "Ansprechpartner", None, "info@x.example"],
+        ["OP-1", "leaper-001", "A", "Interne Kontakte", "=Ole", None],
+        ["op-1", "leaper-002", "B", "kein Kontakt hinterlegt", None, None]]
+    assert [r[0] for r in rows("OP-2", "OP-3")[1:]] == ["OP-2"] * 3 + ["OP-3"]
+    assert client.post("/api/export/contacts", json={"links": []}, headers=USER).status_code == 422
+    assert client.post("/api/export/contacts", json={"links": []}).status_code == 401
