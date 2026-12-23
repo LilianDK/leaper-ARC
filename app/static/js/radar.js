@@ -1,46 +1,106 @@
 // Ansicht „Radar“: Welcher Partner kann was, und aus welchem Satz wissen wir das? Die Zuordnung rechnet das Backend.
 import { $, esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
-import { momentText } from "./format.js";
+import { dateText, dayOf, momentText, shiftDay, today } from "./format.js";
 import { state } from "./state.js";
 import { label, numberOf } from "./shares.js";
-import { TIERS, tierHtml, tiers } from "./tiers.js";
+import { TIERS, tierHtml } from "./tiers.js";
 import { draw } from "./radar-draw.js";
+import { History } from "./radar-history.js";
 import { initTopics } from "./radar-topics.js";
 
+const FEW = 10;         // so viele Veränderungen stehen ohne „Alle zeigen“ in der Liste
+const PACE = 900;       // Millisekunden je Schritt beim Abspielen
 const KINDS = { proven: "durch Notiz belegt", claimed: "nur Beschreibung", caveat: "mit Vorbehalt" };
 
-let radar = null;       // { revision, topics, items, sources }
+let radar = null;       // { revision, topics, items, past, past_documents, sources }
+let history = null;
+let day = null;         // gezeigter Tag, null = heute
+let places = null;      // Plätze der Punkte beim letzten Zeichnen
+let playing = null;     // Zeitgeber beim Abspielen
+let allEvents = false;
 let partnerId = null;   // Partner im Bereich rechts
 let topicId = null;     // hervorgehobenes Thema
 let busy = false;
 
-/** Ein Eintrag je Partner und Thema. Ein Vorbehalt geht vor, danach zählt eine Notiz mehr als die Beschreibung. */
-function entries() {
-  const source = $("radar-source").value, found = new Map();
-  for (const item of radar.items) {
-    if (item.topic === null || (source && (source === "note") !== (item.note_id !== null))) continue;
-    const id = `${item.partner_id}-${item.topic}`;
-    if (!found.has(id)) found.set(id, { id, partner: item.partner_id, topic: item.topic, items: [] });
-    found.get(id).items.push(item);
-  }
-  return [...found.values()].map((e) => ({
-    ...e, kind: e.items.some((i) => i.caveat) ? "caveat" : e.items.some((i) => i.note_id !== null) ? "proven" : "claimed",
-  }));
+const shownDay = () => day ?? today();
+const entries = () => [...history.entries(shownDay(), $("radar-source").value).values()];
+
+/** Tag, mit dem verglichen wird, oder null. Nie vor dem Beginn, sonst wäre alles „neu“. */
+function compareDay() {
+  const days = Number($("radar-compare").value);
+  if (!days) return null;
+  const from = shiftDay(shownDay(), -days);
+  return from < history.first ? history.first : from;
 }
 
-function drawRadar() {
+/** moving: Die Punkte gleiten von ihrem letzten Platz an den neuen. */
+function drawRadar(moving = false) {
   if (!radar) return;
-  const term = $("radar-search").value.trim().toLowerCase(), tier = tiers();
+  const term = $("radar-search").value.trim().toLowerCase(), now = history.tiers(shownDay()), from = compareDay();
   const place = new Map(radar.topics.map((t, i) => [t.id, i]));
+  const { found, gone } = from ? history.changes(from, shownDay(), $("radar-source").value) : { found: new Map(), gone: [] };
+  const old = from && history.tiers(from);
+  const dot = (e, { rank, name }, kind, state, change = {}) => {
+    const topic = place.get(e.topic), who = label(e.partner), text = `${who} ${numberOf(e.partner)} ${radar.topics[topic].name}${e.text}`.toLowerCase();
+    return { id: e.id, topic, ring: rank, kind, number: String(e.partner), label: `${who}: ${radar.topics[topic].name}, ${name}, ${state}`,
+      dim: !text.includes(term) || (topicId !== null && topicId !== e.topic), selected: e.partner === partnerId, ...change };
+  };
   // Partner, die inzwischen jemand anders angelegt hat, kennt die Tabelle noch nicht
-  const dots = entries().filter((e) => tier.has(e.partner)).map((e) => {
-    const topic = place.get(e.topic), { rank, name } = tier.get(e.partner), who = label(e.partner);
-    const text = [who, numberOf(e.partner), radar.topics[topic].name, ...e.items.map((i) => i.sentence)].join(" ").toLowerCase();
-    return { id: e.id, topic, ring: rank, kind: e.kind, number: String(e.partner), label: `${who}: ${radar.topics[topic].name}, ${name}, ${KINDS[e.kind]}`,
-      dim: !text.includes(term) || (topicId !== null && topicId !== e.topic), selected: e.partner === partnerId };
-  });
-  draw($("radar"), { topics: radar.topics.map((t) => t.name), rings: TIERS, dots });
+  const dots = [...entries().filter((e) => now.has(e.partner)).map((e) => dot(e, now.get(e.partner), e.kind, KINDS[e.kind], found.get(e.id))),
+    ...gone.filter((e) => old.has(e.partner)).map((e) => dot(e, old.get(e.partner), "gone", "weggefallen", { mark: "gone" }))];
+  places = draw($("radar"), { topics: radar.topics.map((t) => t.name), rings: TIERS, dots, before: moving ? places : null });
+  $("radar-changes-key").hidden = !from;
+}
+
+// ---------- Verlauf ----------
+function eventList(events, withPartner) {
+  return `<ol class="radar-events">${events.map((e) => `<li><time datetime="${e.day}">${dateText(e.day)}</time><span>${withPartner
+    ? `<button class="link" type="button" data-partner="${e.partner}">${esc(label(e.partner))}</button> · ` : ""}${esc(e.text)}</span></li>`).join("")}</ol>`;
+}
+
+/** Am ersten Tag kam alles auf einmal in die App, das ist keine Veränderung. */
+function renderEvents() {
+  const from = compareDay() ?? history.first, found = history.events.filter((e) => e.day > from && e.day <= shownDay());
+  $("radar-events").innerHTML = found.length ? eventList(allEvents ? found : found.slice(0, FEW), true)
+    : `<p class="hint">Seit dem ${dateText(from)} hat sich nichts verändert.</p>`;
+  $("radar-events-all").hidden = allEvents || found.length <= FEW;
+  $("radar-events-all").textContent = `Alle ${found.length} zeigen`;
+}
+
+function renderTime() {
+  const slider = $("radar-day"), length = Math.round((Date.parse(today()) - Date.parse(history.first)) / 864e5);
+  $("radar-time").hidden = length < 1;
+  slider.max = length;
+  slider.value = day ? Math.round((Date.parse(day) - Date.parse(history.first)) / 864e5) : length;
+  $("radar-day-text").textContent = day ? dateText(day) : "Heute";
+  slider.setAttribute("aria-valuetext", $("radar-day-text").textContent);
+  $("radar-first").textContent = dateText(history.first);
+  $("radar-play").textContent = playing ? "Anhalten" : "Abspielen";
+}
+
+function goTo(next, moving) {
+  day = next >= today() ? null : next;
+  render(moving);
+}
+
+function stop() {
+  clearInterval(playing);
+  playing = null;
+}
+
+/** Vom Anfang bis heute, ein Schritt je Tag mit Veränderungen, bei langem Verlauf höchstens 30. */
+function play() {
+  if (playing) { stop(); renderTime(); return; }
+  const days = [...new Set([history.first, ...history.events.map((e) => e.day).reverse(), today()])];
+  const every = Math.ceil(days.length / 30), steps = days.filter((_, i) => i % every === 0 || i === days.length - 1);
+  playing = setInterval(() => {
+    if ($("view-radar").hidden) { stop(); return; }
+    const next = steps.shift();
+    if (!steps.length) stop();
+    goTo(next, true);
+  }, PACE);
+  goTo(steps.shift(), true);
 }
 
 // ---------- Belege zum Partner ----------
@@ -62,11 +122,14 @@ function evidence(item, i) {
 function renderDetail() {
   const partner = state.partners.find((p) => p.id === partnerId);
   if (!partner) { $("radar-detail").innerHTML = '<p class="hint">Einen Punkt anklicken, um die Sätze dahinter zu sehen.</p>'; return; }
-  const items = radar.items.map((item, i) => [item, i]).filter(([item]) => item.partner_id === partnerId)
+  const items = radar.items.map((item, i) => [item, i]).filter(([item]) => item.partner_id === partnerId && (!item.since || dayOf(item.since) <= shownDay()))
     .sort(([a], [b]) => (a.topic === null) - (b.topic === null) || (a.note_id === null) - (b.note_id === null));
+  const events = history.events.filter((e) => e.partner === partnerId && e.day <= shownDay());
   $("radar-detail").innerHTML = `<h2>${esc(label(partnerId))}</h2>
-    <p class="hint">${numberOf(partnerId)} ${tierHtml(tiers().get(partnerId))} <button class="link" type="button" data-show="${partnerId}">In der Tabelle zeigen</button></p>
-    ${items.map(([item, i]) => evidence(item, i)).join("")}`;
+    <p class="hint">${numberOf(partnerId)} ${tierHtml(history.tiers(shownDay()).get(partnerId))} <button class="link" type="button" data-show="${partnerId}">In der Tabelle zeigen</button></p>
+    ${items.map(([item, i]) => evidence(item, i)).join("")}
+    <h3>Verlauf</h3>${events.length ? eventList(events, false) : '<p class="hint">Noch keine Veränderung erfasst.</p>'}
+    ${items.some(([item]) => !item.since) ? '<p class="hint">Seit wann ältere Sätze gelten, ist nicht bekannt. Sie stehen von Anfang an im Radar.</p>' : ""}`;
 }
 
 // ---------- Abdeckung je Thema ----------
@@ -81,17 +144,21 @@ function renderCoverage() {
     <span class="cover-count">${r.total} Partner, ${r.proven} belegt</span></button>`).join("");
 }
 
-function render() {
-  const inRadar = new Set(radar.items.filter((i) => i.topic !== null).map((i) => i.partner_id));
+function render(moving = false) {
+  const inRadar = new Set(entries().map((e) => e.partner));
   $("radar-count").textContent = inRadar.size;
   $("radar-source-hint").hidden = radar.sources.length > 0;
-  $("radar-empty").hidden = inRadar.size > 0;
+  $("radar-empty").hidden = inRadar.size > 0 || day !== null;
   $("radar-body").hidden = !radar.items.length;
   if (topicId !== null && !radar.topics.some((t) => t.id === topicId)) topicId = null;
-  drawRadar();
+  renderTime();
+  drawRadar(moving);
   renderDetail();
+  renderEvents();
   renderCoverage();
 }
+
+function adopt(loaded) { radar = loaded; history = new History(loaded); }
 
 async function run(action) {
   if (busy) return;
@@ -99,7 +166,7 @@ async function run(action) {
   $("radar-msg").textContent = "";
   if (radar) renderDetail();
   try {
-    radar = await action();
+    adopt(await action());
   } catch (err) {
     $("radar-msg").innerHTML = errorHtml(err.message);
   }
@@ -107,21 +174,33 @@ async function run(action) {
   if (radar) render();
 }
 
-export const openRadar = () => run(api.radar);
+export function openRadar() {
+  stop();
+  day = null;
+  run(api.radar);
+}
 
 function select(id) {
-  const [partner, topic] = id.split("-").map(Number);
-  partnerId = partner;
+  partnerId = Number(id.split("-")[0]);
   drawRadar();
   renderDetail();
-  $("radar").querySelector(`[data-dot="${partner}-${topic}"]`)?.focus({ preventScroll: true });
+  $("radar").querySelector(`[data-dot="${id}"]`)?.focus({ preventScroll: true });
   if (matchMedia("(max-width: 900px)").matches) $("radar-detail").scrollIntoView({ block: "start" });
 }
 
 /** showPartner öffnet einen Partner in der Tabelle. */
 export function initRadar(showPartner) {
-  $("radar-search").addEventListener("input", drawRadar);
-  $("radar-source").addEventListener("change", render);
+  $("radar-search").addEventListener("input", () => drawRadar());
+  for (const id of ["radar-source", "radar-compare"]) $(id).addEventListener("change", () => { allEvents = false; render(); });
+  $("radar-day").addEventListener("input", (e) => { stop(); goTo(shiftDay(history.first, Number(e.target.value)), true); });
+  $("radar-play").addEventListener("click", play);
+  $("radar-events-all").addEventListener("click", () => { allEvents = true; renderEvents(); });
+  $("radar-events").addEventListener("click", (e) => {
+    const button = e.target.closest("[data-partner]");
+    if (!button) return;
+    select(button.dataset.partner);
+    $("radar").scrollIntoView({ block: "center" });
+  });
   $("radar").addEventListener("click", (e) => { const dot = e.target.closest("[data-dot]"); if (dot) select(dot.dataset.dot); });
   $("radar").addEventListener("keydown", (e) => {
     const dot = e.target.closest("[data-dot]");
@@ -147,7 +226,7 @@ export function initRadar(showPartner) {
     if (show !== undefined) showPartner(Number(show));
   });
   $("topic-box").hidden = !state.me.admin;
-  if (state.me.admin) initTopics(() => radar, (saved) => { radar = saved; render(); });
+  if (state.me.admin) initTopics(() => radar, (saved) => { adopt(saved); render(); });
   let width = 0;
   new ResizeObserver(() => { if ($("radar").clientWidth !== width) { width = $("radar").clientWidth; drawRadar(); } }).observe($("radar"));
 }

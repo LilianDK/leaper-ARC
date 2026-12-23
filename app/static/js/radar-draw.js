@@ -45,10 +45,24 @@ function radius(cells, R, width) {
   return Math.max(3, Math.min(R > 230 ? 12 : 8.5, ...fits));
 }
 
-/** topics: Namen der Sektoren, rings: Namen der Ringe von innen, dots: [{ topic, ring, kind, number, label, dim, selected, id }] */
-export function draw(svg, { topics, rings, dots }) {
+const BADGES = { new: "+", up: "↑", down: "↓", proven: "✓", caveat: "!", claimed: "–", gone: "×" };
+
+/** Punkte, die es vorher schon gab, von ihrem alten Platz an den neuen gleiten lassen. */
+function glide(svg, dots, before) {
+  if (!before || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const nodes = new Map([...svg.querySelectorAll("[data-dot]")].map((n) => [n.dataset.dot, n]));
+  for (const { id, x, y } of dots) {
+    const old = before.get(id);
+    if (!old) nodes.get(id).animate([{ opacity: 0 }, {}], { duration: 400 });
+    else if (Math.hypot(old.x - x, old.y - y) > 1) nodes.get(id).animate([{ transform: `translate(${old.x}px, ${old.y}px)` }, { transform: `translate(${x}px, ${y}px)` }], { duration: 450, easing: "ease-in-out" });
+  }
+}
+
+/** topics: Namen der Sektoren, rings: Namen der Ringe von innen, dots: [{ topic, ring, kind, number, label, dim, selected, id, mark, from }].
+ *  mark: Veränderung, siehe BADGES, from: Ring vorher. before: Ergebnis des letzten Zeichnens, dann bewegen sich die Punkte. */
+export function draw(svg, { topics, rings, dots, before }) {
   const size = svg.clientWidth;
-  if (!size) return;
+  if (!size) return null;
   const R = size / 2 - RIM, width = 2 * Math.PI / topics.length, start = -Math.PI / 2;
   const cells = Object.groupBy ? Object.groupBy(dots, (d) => `${d.ring}-${d.topic}`)
     : dots.reduce((all, d) => { (all[`${d.ring}-${d.topic}`] ??= []).push(d); return all; }, {});
@@ -66,10 +80,17 @@ export function draw(svg, { topics, rings, dots }) {
     return `<line x2="${x}" y2="${y}"/><path id="radar-arc-${i}" d="M${at(rim, a)}A${rim} ${rim} 0 ${width > Math.PI ? 1 : 0} ${low ? 0 : 1} ${at(rim, b)}"/>
       <text class="sector"><title>${esc(name)}</title><textPath href="#radar-arc-${i}" startOffset="50%">${esc(shorten(name, rim * width))}</textPath></text>`;
   });
+  const trails = dots.filter((d) => d.from !== undefined).map((d) => {
+    const [x, y] = at((RINGS[d.from] + RINGS[d.from + 1]) / 2 * R, Math.atan2(d.y, d.x));
+    return `<line class="trail${d.dim ? " dim" : ""}" x1="${x}" y1="${y}" x2="${d.x}" y2="${d.y}"/>`;
+  });
+  const badge = (d) => `<g class="change ${d.mark}" transform="translate(${r * 0.85} ${-r * 0.85})"><circle r="${Math.max(5, r * 0.58)}"/><text font-size="${Math.max(9, r)}">${BADGES[d.mark]}</text></g>`;
   const points = dots.map((d) => `<g class="dot ${d.kind}${d.dim ? " dim" : ""}${d.selected ? " selected" : ""}" data-dot="${d.id}" role="button" tabindex="${d.dim ? -1 : 0}"
       aria-label="${esc(d.label)}" transform="translate(${d.x} ${d.y})"><title>${esc(d.label)}</title>
-      <circle class="halo" r="${Math.max(r + 3, 8)}"/><circle class="mark" r="${r}"/>${r >= 7 ? `<text font-size="${d.number.length > 2 ? r * 0.85 : r}">${d.number}</text>` : ""}</g>`);
+      <circle class="halo" r="${Math.max(r + 3, 8)}"/><circle class="mark" r="${r}"/>${r >= 7 ? `<text font-size="${d.number.length > 2 ? r * 0.85 : r}">${d.number}</text>` : ""}${d.mark ? badge(d) : ""}</g>`);
   const names = rings.map((name, i) => `<text class="ring-name" y="${-RINGS[i + 1] * R + 15}">${name}</text>`);
   svg.setAttribute("viewBox", `${-size / 2} ${-size / 2} ${size} ${size}`);
-  svg.innerHTML = [...circles, ...sectors, ...points, ...names].join("");
+  svg.innerHTML = [...circles, ...sectors, ...trails, ...points, ...names].join("");
+  glide(svg, dots, before);
+  return new Map(dots.map(({ id, x, y }) => [id, { x, y }]));
 }

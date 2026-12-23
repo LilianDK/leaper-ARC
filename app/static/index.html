@@ -208,6 +208,13 @@
         <select id="radar-source" class="input search" aria-label="Herkunft"><option value="">Beschreibung und Notizen</option><option value="note">Nur Notizen</option><option value="text">Nur Beschreibung</option></select>
         <input id="radar-search" class="input search" type="search" placeholder="Partner oder Stichwort suchen" aria-label="Im Radar suchen">
       </div>
+      <div id="radar-time" class="results-head radar-time" hidden>
+        <button id="radar-play" class="secondary" type="button">Abspielen</button>
+        <span id="radar-first" class="count"></span>
+        <input id="radar-day" type="range" min="0" step="1" aria-label="Stand des Radars">
+        <strong id="radar-day-text"></strong>
+        <select id="radar-compare" class="input search" aria-label="Veränderungen zeigen"><option value="">Veränderungen nicht markieren</option><option value="30">Veränderungen in 30 Tagen</option><option value="90">Veränderungen in 90 Tagen</option><option value="365">Veränderungen in 1 Jahr</option><option value="36500">Veränderungen seit Beginn</option></select>
+      </div>
       <div id="radar-msg" class="msg" role="alert"></div>
       <p id="radar-empty" class="hint" hidden>Noch keine Kompetenzen gefunden.</p>
       <div id="radar-body">
@@ -215,9 +222,15 @@
           <div>
             <svg id="radar" role="group" aria-label="Radar der Kompetenzen"></svg>
             <p class="radar-key"><span><i class="proven"></i>durch Notiz belegt</span><span><i></i>nur Beschreibung</span><span><i class="caveat"></i>mit Vorbehalt</span></p>
+            <p id="radar-changes-key" class="radar-key" hidden><span><b>+</b>neu</span><span><b>↑</b>höhere Stufe</span><span><b>↓</b>niedrigere Stufe</span><span><b>✓</b>jetzt belegt</span><span><b>!</b>jetzt mit Vorbehalt</span><span><b>×</b>weggefallen</span></p>
           </div>
           <div id="radar-detail" aria-live="polite"></div>
         </div>
+        <section class="radar-cover">
+          <h2>Veränderungen</h2>
+          <div id="radar-events"></div>
+          <button id="radar-events-all" class="secondary" type="button" hidden></button>
+        </section>
         <section class="radar-cover">
           <h2>Abdeckung je Thema</h2>
           <p class="hint">Gefüllt: durch eine Notiz belegt. Umrandet: nur Beschreibung oder mit Vorbehalt. Ein Klick hebt das Thema hervor.</p>

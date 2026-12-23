@@ -1,5 +1,5 @@
 """Angaben zu Dokumenten. Links, Pfade und ältere Dateien behandelt documents.py eine Ebene höher."""
-from storage import partners
+from storage import history, partners
 from storage.base import NotFound, now, transaction
 
 
@@ -44,6 +44,7 @@ def stored_file(document_id: int) -> tuple[str, str]:
 
 def delete(document_id: int) -> str:
     with transaction() as con:
-        stored_as = _get(con, document_id)["stored_as"]
+        row = _get(con, document_id)
         con.execute("DELETE FROM documents WHERE id = ?", (document_id,))
-        return stored_as
+        history.document_deleted(con, _from_row(row))
+        return row["stored_as"]

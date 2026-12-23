@@ -1,7 +1,7 @@
 """Geschäftspartner. Werte hängen an der ID des Attributs, nicht am Namen: Umbenennen verliert nichts."""
 import json
 
-from storage import contacts
+from storage import contacts, history, radar
 from storage.attributes import active, list_all as all_attributes
 from storage.base import Conflict, Invalid, NotFound, now, transaction
 from value_types import convert
@@ -84,6 +84,7 @@ def create(values: dict, user: str) -> dict:
         data = contacts.stamp(attributes, data, {}, now(), user, user)
         cur = con.execute("INSERT INTO partners (data, updated_at, updated_by) VALUES (?, ?, ?)",
                           (json.dumps(data, ensure_ascii=False), now(), user))
+        history.track(con, cur.lastrowid, "text", {}, radar.text_sentences(attributes, data))
         return _from_row(get(con, cur.lastrowid), attributes)
 
 
@@ -95,6 +96,7 @@ def update(partner_id: int, version: int, values: dict, user: str) -> dict:
         data = contacts.stamp(all_attributes(con), _merge(attributes, before, values), before, row["updated_at"], row["updated_by"], user)
         con.execute("UPDATE partners SET data = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE id = ?",
                     (json.dumps(data, ensure_ascii=False), now(), user, partner_id))
+        history.track(con, partner_id, "text", radar.text_sentences(attributes, before), radar.text_sentences(attributes, data))
         return _from_row(get(con, partner_id), attributes)
 
 
@@ -107,3 +109,4 @@ def delete(partner_id: int, version: int) -> None:
         con.execute("DELETE FROM shares WHERE parent = ? OR child = ?", (partner_id, partner_id))
         con.execute("DELETE FROM notes WHERE partner_id = ?", (partner_id,))
         con.execute("DELETE FROM radar_corrections WHERE partner_id = ?", (partner_id,))
+        history.partner_deleted(con, partner_id)

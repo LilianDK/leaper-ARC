@@ -1,0 +1,16 @@
+2026-12-24
+
+Der Radar zeigt jetzt den Verlauf: wie sich Partner über die Zeit verändern.
+
+Als Nutzer möchte ich den Radar an einem früheren Tag sehen, damit ich die Entwicklung der Partner verstehe.
+- Der Regler über dem Radar stellt den Tag ein, „Abspielen“ läuft vom Beginn bis heute.
+
+Als Nutzer möchte ich Veränderungen erkennen, damit mir neue Kompetenzen und andere Stufen auffallen.
+- Auf Wunsch markiert der Radar, was neu ist, die Stufe gewechselt hat, jetzt belegt ist oder weggefallen ist.
+- Eine Liste nennt alle Veränderungen, beim Partner steht sein eigener Verlauf.
+
+Was der Verlauf weiß:
+- Notizen zählen ab ihrem Datum, Dokumente ab dem Tag der Eintragung.
+- Änderungen an Beschreibungen und gelöschte Dokumente erfasst die App erst ab dieser Version.
+- Neue Themen oder Stichwörter gelten auch rückwirkend und sehen nicht wie eine Entwicklung aus.
+- Gelöschte Notizen verschwinden auch aus dem Verlauf.
