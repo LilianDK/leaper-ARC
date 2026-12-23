@@ -42,6 +42,11 @@ export const api = {
   saveShare: (parent, child, percent) => request(`api/shares/${parent}/${child}`, json("PUT", { percent })),
   deleteShare: (parent, child) => request(`api/shares/${parent}/${child}`, { method: "DELETE" }),
 
+  /** contact: { partner_id, attribute, label, email } */
+  confirmContact: (contact) => request("api/contacts/confirm", json("POST", contact)),
+  deleteContact: (contact) => request("api/contacts/delete", json("POST", contact)),
+  saveReviewMonths: (months) => request("api/review", json("PUT", { months })),
+
   createDocument: (data) => request("api/documents", json("POST", data)),
   updateDocument: (id, kind, valid_until) => request(`api/documents/${id}`, json("PUT", { kind, valid_until })),
   deleteDocument: (id) => request(`api/documents/${id}`, { method: "DELETE" }),

@@ -12,7 +12,7 @@ from fastapi import Depends, HTTPException, Request
 import config
 
 COOKIE = "portal_session"
-DELETER = "admin"  # nur dieser Benutzername darf Geschäftspartner löschen
+DELETER = "admin"  # nur dieser Benutzername darf Geschäftspartner und geprüfte Personen löschen
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,7 @@ class User:
         return self.role == "admin"
 
     @property
-    def may_delete_partners(self) -> bool:
+    def may_delete(self) -> bool:
         return self.is_admin and self.name == DELETER
 
 
@@ -60,7 +60,7 @@ async def admin_user(user: User = Depends(current_user)) -> User:
     return user
 
 
-async def partner_deleter(user: User = Depends(current_user)) -> User:
-    if not user.may_delete_partners:
-        raise HTTPException(403, f"Geschäftspartner darf nur der Nutzer „{DELETER}“ löschen.")
+async def deleter(user: User = Depends(current_user)) -> User:
+    if not user.may_delete:
+        raise HTTPException(403, f"Das darf nur der Nutzer „{DELETER}“ löschen.")
     return user

@@ -32,7 +32,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outli
 .acc-head[aria-expanded="true"] .acc-caret { transform: rotate(90deg); }
 .acc-body { padding: 0 var(--space-1) 18px 28px; }
 
-/* ---------- Umschalter Tabelle / Graph / Dokumente ---------- */
+/* ---------- Umschalter Tabelle / Graph / Dokumente / Prüfen ---------- */
 .tabs { scroll-margin-top: calc(var(--topbar-height) + var(--space-3)); display: flex; gap: var(--space-1); margin-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--line); }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; color: var(--muted); }
 .tabs button:hover { color: var(--primary); }
@@ -66,3 +66,4 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outli
 .share-form select { width: auto; max-width: 100%; }
 .graph-option { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--muted); }
 .graph-option .input { width: auto; }
+.graph-option .months { width: 72px; text-align: right; }

@@ -97,6 +97,18 @@ class ContactsExport(BaseModel):
     links: list[LinkRef] = Field(min_length=1, max_length=10_000)
 
 
+class ContactRef(BaseModel):
+    """Eine Person bei einem Geschäftspartner, benannt durch ihre Angaben: So trifft es nie eine andere."""
+    partner_id: int
+    attribute: int  # ID eines Attributs vom Typ Personen
+    label: str
+    email: str
+
+
+class ReviewIn(BaseModel):
+    months: int = Field(ge=1, le=120)  # so lange gilt eine Prüfung
+
+
 class ShareIn(BaseModel):
     percent: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)  # None = Anteil unbekannt
 

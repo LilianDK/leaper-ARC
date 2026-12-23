@@ -29,6 +29,7 @@ Subdomain, schickt der Browser das Cookie nicht mit, und das Portal müsste es f
 Läuft die App unter einem Unterpfad, muss der Proxy ihn wie bei quackflow entfernen.
 
 Geschäftspartner löschen darf nur der Nutzer mit dem Benutzernamen `admin` und der Rolle `admin`. Andere Admins können das nicht.
+Dasselbe gilt für das Löschen von Personen im Reiter „Prüfen“.
 
 ## Attribute
 
@@ -133,6 +134,21 @@ die Notiz geschrieben hat, und Admins.
 **Update auf 1.6.0:** Textattribute mit „Notiz“ im Namen werden je Partner zum ersten Zettel, ohne Autor und Datum. Das Attribut selbst
 bleibt als entferntes Attribut gespeichert und lässt sich wiederherstellen.
 
+## Personendaten prüfen
+
+Der Reiter „Prüfen“ zeigt Ansprechpartner, interne Kontakte und alle anderen Einträge vom Typ „Personen“, deren Angaben länger
+niemand bestätigt hat. Der Zähler am Reiter und ein Hinweis in der Tabelle erinnern daran, Nachrichten verschickt die App nicht.
+
+- **Frist:** anfangs 12 Monate, Admins ändern sie direkt im Reiter. Sie zählt ab der letzten Prüfung.
+- **„Noch aktuell“** setzt Datum und Nutzer neu. Das dürfen alle angemeldeten Nutzer. Wer eine Person einträgt oder ihre Angaben
+  ändert, hat sie damit ebenfalls geprüft.
+- **„Löschen“** entfernt die Person endgültig, auch aus den entfernten Attributen desselben Geschäftspartners. Texte dort, in denen sie
+  mit vollem Namen oder E-Mail vorkommt, fallen ganz weg. Das darf nur der Nutzer `admin`. Von selbst löscht die App nichts.
+- **Nicht erfasst** sind Notizen, dieselbe Person bei anderen Geschäftspartnern, frühere Exporte, Sicherungen und Traces.
+- **Einträge aus der Zeit vor 1.9.0** zählen ab der letzten Änderung ihres Geschäftspartners.
+
+Beim Bearbeiten einer Zeile kann weiterhin jeder angemeldete Nutzer Personen austauschen oder entfernen.
+
 ## Dokumente
 
 Zu jedem Geschäftspartner lassen sich NDAs, Kooperationsverträge und Sonstiges mit Datum „Gültig bis“ hinterlegen, jeweils als Link
@@ -173,7 +189,7 @@ Tests: `python -m pytest -q`
 ## Tracing mit Langfuse
 
 Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
-`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `create-note`, `update-note`, `delete-note`, `export-excel`, `export-yaml`, `export-contacts`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `create-note`, `update-note`, `delete-note`, `confirm-contact`, `delete-contact`, `update-review`, `export-excel`, `export-yaml`, `export-contacts`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
 
 Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
 Ohne Keys ist das Tracing aus.

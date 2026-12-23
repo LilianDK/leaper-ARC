@@ -6,6 +6,7 @@ import { attributeOf, columnCount, state } from "./state.js";
 import { isEmpty, plain } from "./format.js";
 import { clearNotice, showError } from "./notice.js";
 import { noteMatches } from "./notes.js";
+import { renderReviewCount } from "./review.js";
 import { closePanel, isOpen, onPanelEvent, panelRow, togglePanel } from "./shares.js";
 import { actions as editActions, editRow, initEditing, isEdited, isEditing, isEditingNew, startEdit, stopEdit } from "./table-edit.js";
 import { partnerRow } from "./table-row.js";
@@ -96,13 +97,14 @@ export function renderTable() {
   $("table-wrap").hidden = nothing;
   $("empty").hidden = !nothing;
   $("empty").textContent = emptyText();
+  renderReviewCount();
   $("partner-add").disabled = isEditing() || !state.attributes.length;
   for (const button of exportButtons()) button.disabled = !state.partners.length;
 }
 
 export async function loadTable() {
-  const { revision, attributes, removed = [], partners, shares, documents, notes } = await api.table();
-  Object.assign(state, { revision, attributes, removed, partners, shares, documents, notes });
+  const { revision, attributes, removed = [], partners, shares, documents, notes, review_months } = await api.table();
+  Object.assign(state, { revision, attributes, removed, partners, shares, documents, notes, review_months });
   closePanel();
   stopEdit();
   deleting = null;

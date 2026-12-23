@@ -68,7 +68,7 @@ def _partners_sheet(ws, table: dict) -> None:
     attributes, partners, tier = table["attributes"], table["partners"], tiers(table["documents"])
     columns = [("ID", 12), ("Stufe", 12)]
     for a in attributes:
-        longest = max([len(a["name"]), *(len(str(p["values"][a["id"]] or "")) for p in partners)])
+        longest = max([len(a["name"]), *(len(display(p["values"][a["id"]] or "")) for p in partners)])
         columns.append((a["name"], min(max(12, longest + 2), 60)))
     _new_sheet(ws, columns, freeze="D2")
     _fill(ws, [(p["number"], tier.get(p["id"], LOWEST), *(p["values"][a["id"]] for a in attributes)) for p in partners],

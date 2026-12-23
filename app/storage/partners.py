@@ -1,7 +1,8 @@
 """Geschäftspartner. Werte hängen an der ID des Attributs, nicht am Namen: Umbenennen verliert nichts."""
 import json
 
-from storage.attributes import active
+from storage import contacts
+from storage.attributes import active, list_all as all_attributes
 from storage.base import Conflict, Invalid, NotFound, now, transaction
 from value_types import convert
 
@@ -14,12 +15,23 @@ def number(partner_id: int) -> str:
 
 def _from_row(row, attributes: list[dict]) -> dict:
     data = json.loads(row["data"])
+    values = {a["id"]: data.get(str(a["id"])) for a in attributes}
+    for a in attributes:
+        if a["type"] == "contacts" and values[a["id"]]:
+            values[a["id"]] = contacts.with_check(values[a["id"]], row["updated_at"], row["updated_by"])
     return {"id": row["id"], "number": number(row["id"]), "version": row["version"], "updated_at": row["updated_at"],
-            "updated_by": row["updated_by"], "values": {a["id"]: data.get(str(a["id"])) for a in attributes}}
+            "updated_by": row["updated_by"], "values": values}
 
 
 def list_all(con, attributes: list[dict]) -> list[dict]:
     return [_from_row(r, attributes) for r in con.execute("SELECT * FROM partners ORDER BY id")]
+
+
+def _plain(value):
+    """Wert ohne die Prüfangaben an Personen."""
+    if not isinstance(value, list):
+        return value
+    return [{k: x for k, x in v.items() if not k.startswith("checked_")} if isinstance(v, dict) else v for v in value]
 
 
 def _merge(attributes: list[dict], data: dict, values: dict) -> dict:
@@ -37,7 +49,7 @@ def _merge(attributes: list[dict], data: dict, values: dict) -> dict:
         key, needs = str(a["id"]), a["depends_on"] and str(a["depends_on"])
         if needs and merged.get(needs) is not True:
             # Werte aus der Zeit vor der Regel dürfen stehen bleiben, solange sich an ihnen nichts ändert
-            old = data.get(key) == merged.get(key) and data.get(needs) is not True
+            old = _plain(data.get(key)) == _plain(merged.get(key)) and data.get(needs) is not True
             if merged.get(key) is not None and not old:
                 problems.append(f"{a['name']}: nur möglich, wenn „{by_id[a['depends_on']]['name']}“ auf Ja steht")
         elif a["required"] and merged.get(key) is None:
@@ -54,6 +66,10 @@ def get(con, partner_id: int):
     return row
 
 
+def load(con, partner_id: int) -> dict:
+    return _from_row(get(con, partner_id), active(con))
+
+
 def _check_version(row, version: int) -> None:
     if row["version"] != version:
         raise Conflict(f"Dieser Eintrag wurde inzwischen von {row['updated_by']} geändert. Bitte neu laden.")
@@ -65,6 +81,7 @@ def create(values: dict, user: str) -> dict:
         data = _merge(attributes, {}, values)
         if all(v is None for v in data.values()):
             raise Invalid("Bitte mindestens ein Feld ausfüllen.")
+        data = contacts.stamp(attributes, data, {}, now(), user, user)
         cur = con.execute("INSERT INTO partners (data, updated_at, updated_by) VALUES (?, ?, ?)",
                           (json.dumps(data, ensure_ascii=False), now(), user))
         return _from_row(get(con, cur.lastrowid), attributes)
@@ -74,7 +91,8 @@ def update(partner_id: int, version: int, values: dict, user: str) -> dict:
     with transaction() as con:
         attributes, row = active(con), get(con, partner_id)
         _check_version(row, version)
-        data = _merge(attributes, json.loads(row["data"]), values)
+        before = json.loads(row["data"])
+        data = contacts.stamp(all_attributes(con), _merge(attributes, before, values), before, row["updated_at"], row["updated_by"], user)
         con.execute("UPDATE partners SET data = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE id = ?",
                     (json.dumps(data, ensure_ascii=False), now(), user, partner_id))
         return _from_row(get(con, partner_id), attributes)

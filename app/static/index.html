@@ -111,6 +111,7 @@
       <button id="tab-table" type="button" aria-pressed="true">Tabelle</button>
       <button id="tab-graph" type="button" aria-pressed="false">Graph</button>
       <button id="tab-documents" type="button" aria-pressed="false">Dokumente <span id="doc-due" class="badge due" hidden></span></button>
+      <button id="tab-review" type="button" aria-pressed="false">Prüfen <span id="review-due" class="badge due" hidden></span></button>
     </div>
 
     <div id="view-table">
@@ -183,6 +184,25 @@
         </table>
       </div>
       <p id="doc-empty" class="hint">Noch keine Dokumente.</p>
+    </div>
+
+    <div id="view-review" hidden>
+      <p class="hint">Stimmen Name und E-Mail noch, und werden sie noch gebraucht? „Noch aktuell“ setzt das Datum neu. Von selbst wird nichts gelöscht.<span id="review-delete-hint"> „Löschen“ entfernt die Person hier und aus Attributen, die ein Admin entfernt hat. Texte dort, in denen sie vorkommt, fallen ganz weg. Notizen bitte selbst prüfen.</span></p>
+      <div class="results-head">
+        <div class="count"><strong id="review-count">0</strong> von <span id="review-total">0</span> Personen zu prüfen</div>
+        <label class="graph-option"><input id="review-all" type="checkbox"> Alle zeigen</label>
+        <span class="spacer"></span>
+        <label class="graph-option">Prüfen nach <input id="review-months" class="input months" type="number" min="1" max="120" required> Monaten</label>
+        <input id="review-search" class="input search" type="search" placeholder="Suchen" aria-label="Personen suchen">
+      </div>
+      <div id="review-msg" class="msg" role="alert"></div>
+      <div id="review-table" class="table-wrap">
+        <table>
+          <thead><tr><th>Geschäftspartner</th><th>Kontaktart</th><th>Person</th><th>Zuletzt geprüft</th><th>Status</th><th class="actions"></th></tr></thead>
+          <tbody id="review-rows"></tbody>
+        </table>
+      </div>
+      <p id="review-empty" class="hint" hidden></p>
     </div>
   </div>
 </main>

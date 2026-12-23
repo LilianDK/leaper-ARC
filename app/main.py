@@ -26,7 +26,7 @@ import config
 import storage
 import tracing
 from portal import User, current_user
-from routes import documents, export, notes, partners, releases
+from routes import contacts, documents, export, notes, partners, releases
 
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
 VERSION = (Path(__file__).parent / "VERSION").read_text(encoding="utf-8").strip()
@@ -79,10 +79,10 @@ def info():
 
 @app.get("/api/me")
 def me(user: User = Depends(current_user)):
-    return {"name": user.name, "admin": user.is_admin, "may_delete_partners": user.may_delete_partners}
+    return {"name": user.name, "admin": user.is_admin, "may_delete": user.may_delete}
 
 
-for module in (partners, documents, notes, releases, export):
+for module in (partners, contacts, documents, notes, releases, export):
     app.include_router(module.router, prefix="/api")
 
 
