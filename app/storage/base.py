@@ -31,6 +31,13 @@ CREATE TABLE IF NOT EXISTS radar_topics (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, words TEXT NOT NULL, position INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS radar_corrections (
   partner_id INTEGER NOT NULL, sentence TEXT NOT NULL, topic_id INTEGER, caveat INTEGER NOT NULL, PRIMARY KEY (partner_id, sentence));
+CREATE TABLE IF NOT EXISTS radar_since (
+  partner_id INTEGER NOT NULL, origin TEXT NOT NULL, sentence TEXT NOT NULL, since TEXT NOT NULL,
+  PRIMARY KEY (partner_id, origin, sentence));
+CREATE TABLE IF NOT EXISTS radar_past (
+  partner_id INTEGER NOT NULL, topic INTEGER NOT NULL, caveat INTEGER NOT NULL, since TEXT, until TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS documents_past (
+  partner_id INTEGER NOT NULL, kind TEXT NOT NULL, since TEXT NOT NULL, until TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 """
 

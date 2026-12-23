@@ -27,6 +27,22 @@
 .radar-key .proven { background: var(--primary); }
 .radar-key .caveat { border: 2px dotted var(--expired); }
 
+/* ---------- Verlauf ---------- */
+.radar-time input[type="range"] { flex: 1 1 200px; accent-color: var(--primary); }
+#radar-day-text { min-width: 6em; }
+#radar .trail { stroke: var(--second); stroke-width: 2; stroke-dasharray: 2 3; }
+#radar .gone .mark { stroke: var(--muted); stroke-dasharray: 2 2; }
+#radar .gone text { fill: var(--muted); }
+#radar .change circle { fill: var(--second); stroke: var(--surface); stroke-width: 1; }
+#radar .change.down circle, #radar .change.caveat circle { fill: var(--expired); }
+#radar .change.gone circle, #radar .change.claimed circle { fill: var(--neutral); }
+#radar .change text { fill: var(--on-primary); }
+.radar-key b { display: inline-block; min-width: 1em; margin-right: 4px; color: var(--text); text-align: center; }
+.radar-events { margin: var(--space-2) 0; padding: 0; list-style: none; font-size: var(--text-md); }
+.radar-events li { display: flex; gap: var(--space-3); padding: 5px 0; border-bottom: var(--border-width) solid var(--line); }
+.radar-events time { flex: 0 0 6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+#radar-detail h3 { margin: var(--space-5) 0 0; font-size: var(--text-lg); color: var(--heading); }
+
 /* ---------- Belege ---------- */
 #radar-detail { scroll-margin-top: calc(var(--topbar-height) + var(--space-3)); }
 #radar-detail h2, .radar-cover h2 { margin: 0; font-size: 1.25rem; color: var(--heading); overflow-wrap: anywhere; }

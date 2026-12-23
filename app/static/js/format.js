@@ -13,11 +13,15 @@ const DAY = { day: "2-digit", month: "2-digit", year: "numeric" };
 export const dayText = (iso) => new Date(iso).toLocaleDateString("de-DE", DAY);
 export const momentText = (iso) => new Date(iso).toLocaleString("de-DE", { ...DAY, hour: "2-digit", minute: "2-digit" });
 
-/** Heutiges Datum in der Zeitzone des Browsers als JJJJ-MM-TT. */
-export function today() {
-  const d = new Date();
+/** Tag eines Zeitpunkts in der Zeitzone des Browsers als JJJJ-MM-TT. */
+export function dayOf(moment) {
+  const d = new Date(moment);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 }
+export const today = () => dayOf(Date.now());
+
+/** JJJJ-MM-TT um so viele Tage verschoben. */
+export const shiftDay = (day, days) => new Date(Date.parse(day) + days * 864e5).toISOString().slice(0, 10);
 
 /** Wert eines Attributs als Text, "" wenn leer. */
 export function plain(value, type) {

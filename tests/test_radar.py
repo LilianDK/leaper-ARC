@@ -76,7 +76,7 @@ def test_quellen(client):
     assert found(client) == {TRAINING: "KI & Sprachmodelle", "Jana meldet sich wegen Termin.": None, "Bau von Satelliten.": "Geodaten & Satelliten"}
     r = radar(client)
     assert r["sources"] == ["Kurzbeschreibung"]
-    assert {i["sentence"]: i["attribute"] for i in r["items"]}[TRAINING] is None  # doppelt: die Notiz hat Vorrang
+    assert [i["attribute"] for i in r["items"] if i["sentence"] == TRAINING] == [None, key]  # je Herkunft einmal
 
 
 def test_korrektur_gilt_fuer_alle_und_verschwindet_mit_dem_satz(client):

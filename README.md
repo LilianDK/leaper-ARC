@@ -153,6 +153,24 @@ Die Auswertung läuft in der App, ohne Sprachmodell und ohne Zugriff nach außen
 Wortvektoren, die als Datei beiliegen (`app/vectors`, rund 5 MB). Sie stammen aus den „Explosion fastText Vectors“ (CC0) des
 spaCy-Pakets `de_core_news_lg` und wurden mit [`tools/vectors.py`](tools/vectors.py) verkleinert.
 
+### Verlauf
+
+Der Regler über dem Radar zeigt den Stand an einem früheren Tag, „Abspielen“ läuft vom Beginn bis heute. Auf Wunsch markiert der Radar
+Veränderungen in 30 Tagen, 90 Tagen, einem Jahr oder seit Beginn. Darunter und beim Partner steht jede Veränderung mit Datum.
+
+| Angabe | Zählt ab | Hinweis |
+|---|---|---|
+| Notiz | ihrem Datum | Gelöschte Notizen verschwinden auch aus dem Verlauf. In einer geänderten Notiz zählen neue Sätze ab der Änderung |
+| Beschreibung | der Eintragung, seit 1.11.0 | Sätze aus der Zeit davor stehen von Anfang an da, ihr Beginn ist nicht bekannt |
+| Stufe | Eintragung des Dokuments bis Ablauf | Seit 1.11.0 bleibt der Zeitraum eines gelöschten Dokuments erhalten |
+
+Der Verlauf wird immer mit den heutigen Themen, Stichwörtern und Korrekturen gerechnet, auch rückwirkend. Sie ändern also das ganze Bild und
+sehen nicht wie eine Entwicklung des Partners aus. Nur für Sätze, die jemand aus der Beschreibung genommen hat, bleibt das damalige Thema.
+
+Dafür speichert die App je Partner: Prüfsumme und Beginn eines Satzes (`radar_since`), Thema und Zeitraum entfernter Sätze aus der
+Beschreibung (`radar_past`), Art und Zeitraum gelöschter Dokumente (`documents_past`). Texte, Links und Namen stehen nicht darin. Mit dem
+Geschäftspartner wird alles gelöscht.
+
 ## Personendaten prüfen
 
 Der Reiter „Prüfen“ zeigt Ansprechpartner, interne Kontakte und alle anderen Einträge vom Typ „Personen“, deren Angaben länger
