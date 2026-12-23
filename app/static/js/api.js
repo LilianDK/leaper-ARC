@@ -55,6 +55,12 @@ export const api = {
   updateNote: (id, revision, text) => request(`api/notes/${id}`, json("PUT", { revision, text })),
   deleteNote: (id, revision) => request(`api/notes/${id}?revision=${revision}`, { method: "DELETE" }),
 
+  radar: () => request("api/radar"),
+  /** correction: { partner_id, key, topic, caveat }, topic = null: nicht im Radar */
+  correctRadar: (correction) => request("api/radar/correct", json("POST", correction)),
+  undoRadar: (sentence) => request("api/radar/undo", json("POST", sentence)),
+  saveTopics: (revision, topics) => request("api/radar/topics", json("PUT", { revision, topics })),
+
   releases: () => request("api/releases"),
   createRelease: (release) => request("api/releases", json("POST", release)),
   updateRelease: (id, release) => request(`api/releases/${id}`, json("PUT", release)),

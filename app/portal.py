@@ -56,7 +56,7 @@ async def current_user(request: Request) -> User:
 
 async def admin_user(user: User = Depends(current_user)) -> User:
     if not user.is_admin:
-        raise HTTPException(403, "Attribute darf nur ein Admin ändern.")
+        raise HTTPException(403, "Das darf nur ein Admin ändern.")
     return user
 
 

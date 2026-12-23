@@ -6,7 +6,7 @@ entfernt, kommt nicht zurück. Werte gehen dabei nie verloren, abgelöste Attrib
 import sqlite3
 from pathlib import Path
 
-from storage import attributes, base
+from storage import attributes, base, radar
 from storage.base import bump_revision, partner_values, store_values, transaction
 from value_types import contacts_from_text, convert
 
@@ -34,6 +34,20 @@ KRITIS = ("KRITIS-Sektoren", "multi", False, [
     "Energie", "Transport und Verkehr", "Finanzwesen", "Sozialversicherung und Grundsicherung", "Gesundheitswesen", "Wasser",
     "Ernährung", "Informationstechnik und Telekommunikation", "Weltraum", "Siedlungsabfallentsorgung"])
 
+# Seit 1.10.0. Vorschläge für die Themen des Radars, der Admin ändert sie
+RADAR_TOPICS = {
+    "KI & Sprachmodelle": ["künstliche Intelligenz", "KI-Training", "Sprachmodell", "Chatbot", "neuronales Netz", "Bilderkennung",
+        "Spracherkennung", "Modelle trainieren"],
+    "Cloud & Betrieb": ["Cloud", "Server", "Rechenzentrum", "Kubernetes", "Cluster", "Hosting", "Netzwerk", "Software-Betrieb"],
+    "IT-Sicherheit": ["Cybersicherheit", "Angriff", "Schwachstelle", "Penetrationstest", "Verschlüsselung", "Kryptografie",
+        "Informationssicherheit"],
+    "Daten & Prognosen": ["Datenanalyse", "Statistik", "Datenbank", "Prognose", "Auswertung", "Daten", "Bericht"],
+    "Robotik & Sensorik": ["Roboter", "Drohne", "Sensor", "Kamera", "Radar", "Lidar", "Sonar", "autonomes Fahrzeug"],
+    "Fertigung & Konstruktion": ["Bauteil", "Fräsen", "Schweißen", "Konstruktion", "Maschine", "Metall", "Werkstatt", "3D-Druck"],
+    "Geodaten & Satelliten": ["Satellit", "Satellitenbild", "Karte", "Vermessung", "Gelände", "Luftbild", "Umwelt"],
+    "Logistik & Wartung": ["Transport", "Lager", "Versand", "Spedition", "Lieferung", "Ersatzteil", "Wartung", "Instandhaltung"],
+}
+
 
 def init() -> None:
     """Läuft bei jedem Start."""
@@ -57,6 +71,9 @@ def init() -> None:
             _add_internal_contacts(con)
         if _once(con, "notes_1_6"):
             _texts_to_notes(con)
+        if _once(con, "radar_revision"):  # zugleich der Stand der Themen
+            for position, (name, words) in enumerate(RADAR_TOPICS.items()):
+                radar.insert_topic(con, name, words, position)
         _add_release_notes(con)
 
 

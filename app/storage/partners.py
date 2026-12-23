@@ -106,3 +106,4 @@ def delete(partner_id: int, version: int) -> None:
         con.execute("DELETE FROM partners WHERE id = ?", (partner_id,))
         con.execute("DELETE FROM shares WHERE parent = ? OR child = ?", (partner_id, partner_id))
         con.execute("DELETE FROM notes WHERE partner_id = ?", (partner_id,))
+        con.execute("DELETE FROM radar_corrections WHERE partner_id = ?", (partner_id,))

@@ -2,9 +2,9 @@
 
   base.py        Schema, Transaktion, Fehler
   migrations.py  anlegen und ältere Stände umstellen
-  attributes.py, partners.py, shares.py, documents.py, notes.py, releases.py
+  attributes.py, partners.py, shares.py, documents.py, notes.py, radar.py, releases.py
   table.py       alles zusammen für Tabelle und Export
 """
-from storage import attributes, contacts, documents, notes, partners, releases, shares, table
+from storage import attributes, contacts, documents, notes, partners, radar, releases, shares, table
 from storage.base import Conflict, Forbidden, Invalid, NotFound
 from storage.migrations import init
