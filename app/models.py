@@ -109,6 +109,39 @@ class ReviewIn(BaseModel):
     months: int = Field(ge=1, le=120)  # so lange gilt eine Prüfung
 
 
+class TopicIn(BaseModel):
+    id: int | None = None  # None = neues Thema
+    name: str = Field(min_length=1, max_length=40)
+    words: list[str] = Field(max_length=50)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def strip(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+    @model_validator(mode="after")
+    def check_words(self):
+        self.words = list(dict.fromkeys(w.strip() for w in self.words if w.strip()))
+        if not self.words or any(not 2 <= len(w) <= 60 for w in self.words):
+            raise ValueError(f"„{self.name}“: Bitte Stichwörter mit 2 bis 60 Zeichen angeben, getrennt durch Kommas.")
+        return self
+
+
+class TopicsIn(BaseModel):
+    revision: int  # Stand, auf dem die Änderung beruht
+    topics: list[TopicIn] = Field(min_length=3, max_length=12)  # so viele Sektoren lassen sich noch lesen
+
+
+class SentenceRef(BaseModel):
+    partner_id: int
+    key: str = Field(max_length=64)  # Kennung des Satzes, siehe topics.key
+
+
+class CorrectionIn(SentenceRef):
+    topic: int | None  # None = gehört nicht in den Radar
+    caveat: bool = False
+
+
 class ShareIn(BaseModel):
     percent: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)  # None = Anteil unbekannt
 

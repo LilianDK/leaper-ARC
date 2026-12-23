@@ -1,0 +1,16 @@
+2026-12-23
+
+Neuer Reiter „Radar“: Er zeigt, welcher Partner bei welchem Thema Kompetenzen hat und aus welchem Satz das hervorgeht.
+
+Als Nutzer möchte ich Beschreibung und Notizen nach Themen sortiert sehen, damit ich passende Partner und Lücken finde.
+- Innen stehen Platin-Partner, außen Stein. Ein gefüllter Punkt ist durch eine Notiz belegt, ein leerer steht nur in der Beschreibung.
+- Absprachen wie Termine bleiben draußen, Vorbehalte sind gestrichelt.
+- Ausgewertet werden Notizen und Textattribute mit „Beschreibung“ im Namen.
+
+Als Nutzer möchte ich eine falsche Zuordnung korrigieren, damit der Radar für alle stimmt.
+- Die Zuordnung trifft nicht immer. Unsichere sind gekennzeichnet.
+
+Als Admin möchte ich Themen und Stichwörter festlegen, damit der Radar zu unserem Geschäft passt.
+- Acht Themen sind als Vorschlag angelegt.
+
+Die Auswertung läuft vollständig in der App. Es gehen keine Texte nach außen.

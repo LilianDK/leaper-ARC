@@ -15,7 +15,7 @@ Browser ──► leaper-ARC (FastAPI) ──► app-portal  /api/me   Wer ist a
 
 ## Rollen
 
-| Rolle in app-portal | Partner, Konzern, Dokumente, Graph und Notizen sehen, pflegen (Notizen: nur eigene ändern und löschen), Export als Excel und YAML, Release Notes lesen | Attribute verwalten, Release Notes pflegen, alle Notizen ändern und löschen |
+| Rolle in app-portal | Partner, Konzern, Dokumente, Graph, Radar und Notizen sehen, pflegen (Notizen: nur eigene ändern und löschen), Export als Excel und YAML, Release Notes lesen | Attribute verwalten, Themen des Radars verwalten, Release Notes pflegen, alle Notizen ändern und löschen |
 |---|---|---|
 | `admin` | ja | ja |
 | `user` (z. B. der Nutzer „test“) | ja | nein |
@@ -134,6 +134,25 @@ die Notiz geschrieben hat, und Admins.
 **Update auf 1.6.0:** Textattribute mit „Notiz“ im Namen werden je Partner zum ersten Zettel, ohne Autor und Datum. Das Attribut selbst
 bleibt als entferntes Attribut gespeichert und lässt sich wiederherstellen.
 
+## Radar
+
+Der Reiter „Radar“ zeigt, welcher Partner bei welchem Thema Kompetenzen hat. Themen sind die Sektoren, die Stufen die Ringe, innen Platin.
+Die App zerlegt Notizen und alle Textattribute mit „Beschreibung“ im Namen in Sätze und ordnet jeden Satz einem Thema zu. Ein Klick auf
+einen Punkt zeigt die Sätze dahinter. Gefüllt heißt: durch eine Notiz belegt, leer: steht nur in der Beschreibung, gestrichelt: ein Satz
+nennt einen Vorbehalt wie „kein echtes Know-how“.
+
+- **Themen** verwalten Admins direkt im Reiter, drei bis zwölf mit je einer Liste von Stichwörtern. Acht sind als Vorschlag angelegt.
+  Abkürzungen und Fachwörter, die im Haus üblich sind, gehören in die Stichwörter.
+- **Korrigieren** dürfen alle angemeldeten Nutzer, es gilt für alle. Eine Korrektur hängt am genauen Satz und verschwindet, wenn er
+  geändert oder gelöscht wird. Gespeichert wird nur eine Prüfsumme des Satzes, nicht der Text und nicht, wer korrigiert hat.
+- **Absprachen** wie Termine, Rechnungen und Telefonate bleiben draußen. Namen der Personen beim Partner zählen nicht mit.
+- **Trefferquote:** Von 32 erfundenen Sätzen, die beim Bauen nicht bekannt waren, kamen 23 ins richtige Thema, von 12 Absprachen blieben
+  11 draußen. Unsichere Zuordnungen sind gekennzeichnet. Vorbehalte erkennt die App nur an einer kurzen Wortliste.
+
+Die Auswertung läuft in der App, ohne Sprachmodell und ohne Zugriff nach außen. Sie vergleicht Wörter mit den Stichwörtern anhand von
+Wortvektoren, die als Datei beiliegen (`app/vectors`, rund 5 MB). Sie stammen aus den „Explosion fastText Vectors“ (CC0) des
+spaCy-Pakets `de_core_news_lg` und wurden mit [`tools/vectors.py`](tools/vectors.py) verkleinert.
+
 ## Personendaten prüfen
 
 Der Reiter „Prüfen“ zeigt Ansprechpartner, interne Kontakte und alle anderen Einträge vom Typ „Personen“, deren Angaben länger
@@ -189,7 +208,7 @@ Tests: `python -m pytest -q`
 ## Tracing mit Langfuse
 
 Jede Änderung und jeder Export erzeugt einen Trace: `create-partner`, `update-partner`, `delete-partner`, `update-attributes`,
-`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `create-note`, `update-note`, `delete-note`, `confirm-contact`, `delete-contact`, `update-review`, `export-excel`, `export-yaml`, `export-contacts`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
+`save-share`, `delete-share`, `add-document`, `update-document`, `open-document`, `delete-document`, `create-note`, `update-note`, `delete-note`, `confirm-contact`, `delete-contact`, `update-review`, `update-radar-topics`, `correct-radar`, `undo-radar-correction`, `export-excel`, `export-yaml`, `export-contacts`, jeweils mit Nutzer, Rolle, Dauer und Fehlerstatus. Das bloße Ansehen der Tabelle wird nicht aufgezeichnet.
 
 Aktivieren: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes Langfuse ab Version 3).
 Ohne Keys ist das Tracing aus.
@@ -251,6 +270,7 @@ des PVC richtet der Chart nicht ein.
 | `app/storage/` | SQLite, je Bereich ein Modul; `migrations.py` stellt ältere Datenstände um |
 | `app/static/js/` | Oberfläche ohne Framework und ohne Build; Einstieg ist `main.js` |
 | `app/static/css/` | Aussehen, je Bereich eine Datei; alle Werte kommen aus `theme.css` |
+| `app/topics.py`, `app/vectors/` | Zuordnung der Sätze zu den Themen des Radars, mit Wortvektoren |
 | `tests/` | Tests für die API |
 
 ## Aussehen anpassen

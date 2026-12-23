@@ -2,7 +2,7 @@
 import { state } from "./state.js";
 import { isValid } from "./documents.js";
 
-const TIERS = ["Platin", "Gold", "Silber", "Stein"];  // höchste zuerst
+export const TIERS = ["Platin", "Gold", "Silber", "Stein"];  // höchste zuerst
 
 /** Stufe je Partner-ID: { rank, name, reason }. Einmal je Zeichnen berechnen, nicht je Zeile. */
 export function tiers() {

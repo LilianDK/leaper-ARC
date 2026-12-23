@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="css/table.css">
   <link rel="stylesheet" href="css/graph.css">
   <link rel="stylesheet" href="css/documents.css">
+  <link rel="stylesheet" href="css/radar.css">
   <link rel="stylesheet" href="css/dialogs.css">
   <link rel="stylesheet" href="css/leaper.css">
 </head>
@@ -111,6 +112,7 @@
       <button id="tab-table" type="button" aria-pressed="true">Tabelle</button>
       <button id="tab-graph" type="button" aria-pressed="false">Graph</button>
       <button id="tab-documents" type="button" aria-pressed="false">Dokumente <span id="doc-due" class="badge due" hidden></span></button>
+      <button id="tab-radar" type="button" aria-pressed="false">Radar</button>
       <button id="tab-review" type="button" aria-pressed="false">Prüfen <span id="review-due" class="badge due" hidden></span></button>
     </div>
 
@@ -184,6 +186,44 @@
         </table>
       </div>
       <p id="doc-empty" class="hint">Noch keine Dokumente.</p>
+    </div>
+
+    <div id="view-radar" hidden>
+      <p class="hint">Welcher Partner kann was, und woher wissen wir das? Jeder Punkt ist ein Partner in einem Thema, innen stehen Platin-Partner. Die App ordnet jeden Satz aus Beschreibung und Notizen selbst einem Thema zu und liegt dabei auch mal falsch. Korrigieren kann das jeder, es gilt dann für alle.</p>
+      <p id="radar-source-hint" class="hint" hidden>Im Moment zählen nur die Notizen. Beschreibungen kommen dazu, sobald es ein Textattribut mit „Beschreibung“ im Namen gibt. Ein Admin kann es anlegen.</p>
+      <details id="topic-box" class="topic-box" hidden>
+        <summary>Themen verwalten</summary>
+        <p class="hint">Drei bis zwölf Themen mit typischen Stichwörtern, auch Abkürzungen. Beim Entfernen eines Themas verschwinden auch die Korrekturen, die darauf zeigen.</p>
+        <div id="topic-list"></div>
+        <button id="topic-add" class="secondary" type="button">+ Thema hinzufügen</button>
+        <div id="topic-msg" class="msg" role="alert"></div>
+        <div class="panel-foot">
+          <button id="topic-cancel" class="ghost" type="button">Abbrechen</button>
+          <button id="topic-save" class="primary" type="button">Speichern</button>
+        </div>
+      </details>
+      <div class="results-head">
+        <div class="count"><strong id="radar-count">0</strong> Partner im Radar</div>
+        <span class="spacer"></span>
+        <select id="radar-source" class="input search" aria-label="Herkunft"><option value="">Beschreibung und Notizen</option><option value="note">Nur Notizen</option><option value="text">Nur Beschreibung</option></select>
+        <input id="radar-search" class="input search" type="search" placeholder="Partner oder Stichwort suchen" aria-label="Im Radar suchen">
+      </div>
+      <div id="radar-msg" class="msg" role="alert"></div>
+      <p id="radar-empty" class="hint" hidden>Noch keine Kompetenzen gefunden.</p>
+      <div id="radar-body">
+        <div class="radar-body">
+          <div>
+            <svg id="radar" role="group" aria-label="Radar der Kompetenzen"></svg>
+            <p class="radar-key"><span><i class="proven"></i>durch Notiz belegt</span><span><i></i>nur Beschreibung</span><span><i class="caveat"></i>mit Vorbehalt</span></p>
+          </div>
+          <div id="radar-detail" aria-live="polite"></div>
+        </div>
+        <section class="radar-cover">
+          <h2>Abdeckung je Thema</h2>
+          <p class="hint">Gefüllt: durch eine Notiz belegt. Umrandet: nur Beschreibung oder mit Vorbehalt. Ein Klick hebt das Thema hervor.</p>
+          <div id="radar-coverage"></div>
+        </section>
+      </div>
     </div>
 
     <div id="view-review" hidden>

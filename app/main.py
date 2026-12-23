@@ -8,6 +8,7 @@ Aufbau:
   value_types.py  Werte je Attributtyp prüfen
   documents.py    Links und Pfade der Dokumentenablage, dazu ältere Dateien
   tiers.py        Stufe je Geschäftspartner
+  topics.py       Sätze den Themen des Radars zuordnen, mit den Wortvektoren aus vectors/
   excel.py        Excel-Dateien bauen
   yaml_export.py  YAML-Datei bauen
   tracing.py      optionales Langfuse-Tracing
@@ -26,7 +27,7 @@ import config
 import storage
 import tracing
 from portal import User, current_user
-from routes import contacts, documents, export, notes, partners, releases
+from routes import contacts, documents, export, notes, partners, radar, releases
 
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
 VERSION = (Path(__file__).parent / "VERSION").read_text(encoding="utf-8").strip()
@@ -82,7 +83,7 @@ def me(user: User = Depends(current_user)):
     return {"name": user.name, "admin": user.is_admin, "may_delete": user.may_delete}
 
 
-for module in (partners, contacts, documents, notes, releases, export):
+for module in (partners, contacts, documents, notes, radar, releases, export):
     app.include_router(module.router, prefix="/api")
 
 
