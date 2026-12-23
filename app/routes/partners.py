@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 
 import storage
 from models import AttributesIn, PartnerIn, PartnerUpdate, ShareIn
-from portal import User, admin_user, current_user
+from portal import User, admin_user, current_user, partner_deleter
 from tracing import traced
 
 router = APIRouter()
@@ -18,7 +18,7 @@ def put_attributes(body: AttributesIn, user: User = Depends(admin_user)):
         return storage.attributes.save(body.revision, wanted)
 
 
-# ---------- Geschäftspartner (alle angemeldeten Nutzer) ----------
+# ---------- Geschäftspartner (alle angemeldeten Nutzer, löschen nur der Nutzer „admin“) ----------
 @router.get("/table")
 def get_table(user: User = Depends(current_user)):
     table = storage.table.load()
@@ -42,7 +42,7 @@ def put_partner(partner_id: int, body: PartnerUpdate, user: User = Depends(curre
 
 
 @router.delete("/partners/{partner_id}", status_code=204)
-def delete_partner(partner_id: int, version: int, user: User = Depends(current_user)):
+def delete_partner(partner_id: int, version: int, user: User = Depends(partner_deleter)):
     with traced("delete-partner", user, partner_id=partner_id):
         storage.partners.delete(partner_id, version)
 

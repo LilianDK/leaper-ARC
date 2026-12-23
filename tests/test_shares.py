@@ -3,7 +3,7 @@ import io
 import pytest
 from openpyxl import load_workbook
 
-from test_api import USER, create, table
+from test_api import DELETER, USER, create, table
 
 
 def link(c, parent, child, percent=None):
@@ -60,7 +60,7 @@ def test_loesen_und_partner_loeschen(client, abc):
     a, b, c = abc
     link(client, a, b, 50), link(client, b, c, 50), link(client, a, c, 20)
     assert len(client.delete(f"/api/shares/{a}/{c}", headers=USER).json()) == 2
-    assert client.delete(f"/api/partners/{b}?version=1", headers=USER).status_code == 204
+    assert client.delete(f"/api/partners/{b}?version=1", headers=DELETER).status_code == 204
     assert table(client)["shares"] == []
 
 

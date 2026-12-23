@@ -79,7 +79,7 @@ def info():
 
 @app.get("/api/me")
 def me(user: User = Depends(current_user)):
-    return {"name": user.name, "admin": user.is_admin}
+    return {"name": user.name, "admin": user.is_admin, "may_delete_partners": user.may_delete_partners}
 
 
 for module in (partners, documents, notes, releases, export):

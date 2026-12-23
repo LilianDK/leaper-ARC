@@ -52,8 +52,8 @@ export function partnerRow(p, view) {
   const actions = view.asking
     ? `${deleteQuestion(p.id)} <button class="primary" type="button" data-act="delete" data-id="${p.id}">Ja</button>
        <button class="ghost" type="button" data-act="keep">Nein</button>`
-    : `<button class="secondary" type="button" data-act="edit" data-id="${p.id}" ${off}>Bearbeiten</button>
-       <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>`;
+    : `<button class="secondary" type="button" data-act="edit" data-id="${p.id}" ${off}>Bearbeiten</button>${state.me.may_delete_partners
+      ? ` <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>` : ""}`;
   const open = view.unfolded;
   const toggle = `<button class="fold" type="button" data-fold="${p.id}" aria-expanded="${open}" aria-label="${p.number} ${open ? "zuklappen" : "aufklappen"}">${open ? "▾" : "▸"}</button>`;
   return `<tr class="${open ? "full" : "short"}${isOpen(p.id) ? " open" : ""}"><td class="number">${toggle}${p.number}</td><td>${tierHtml(view.tier)}</td>${cells}

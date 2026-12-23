@@ -28,6 +28,8 @@ und übernimmt Name und Rolle. Ist das Portal nicht erreichbar, kommt niemand hi
 Subdomain, schickt der Browser das Cookie nicht mit, und das Portal müsste es für die gemeinsame Domain setzen.
 Läuft die App unter einem Unterpfad, muss der Proxy ihn wie bei quackflow entfernen.
 
+Geschäftspartner löschen darf nur der Nutzer mit dem Benutzernamen `admin` und der Rolle `admin`. Andere Admins können das nicht.
+
 ## Attribute
 
 Typen: Text, Zahl, Datum, Ja/Nein, Auswahl, Mehrfachauswahl, Links und Personen, jeweils auch als Pflichtfeld.
@@ -143,7 +145,7 @@ abrufbar und liegen unverschlüsselt im Datenordner.
 
 ## Löschen und gleichzeitiges Bearbeiten
 
-Löschen eines Geschäftspartners ist endgültig und löst auch seine Verknüpfungen und Notizen. Sind Dokumente hinterlegt, müssen sie zuerst
+Geschäftspartner löscht nur der Nutzer `admin`. Das ist endgültig und löst auch seine Verknüpfungen und Notizen. Sind Dokumente hinterlegt, müssen sie zuerst
 gelöscht werden. Bearbeiten zwei Personen denselben Eintrag, wird die zweite gewarnt, statt die
 Änderung der ersten zu überschreiben.
 

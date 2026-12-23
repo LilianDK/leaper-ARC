@@ -1,0 +1,7 @@
+2026-12-22
+
+Geschäftspartner löschen kann nur noch der Nutzer „admin“. Alle anderen sehen die Schaltfläche nicht mehr, anlegen und bearbeiten geht wie bisher.
+
+Als Admin möchte ich, dass nur der Nutzer „admin“ Geschäftspartner löschen kann, damit niemand versehentlich oder absichtlich Einträge entfernt.
+- Die Regel gilt in der Oberfläche und in der Schnittstelle.
+- Notizen, Dokumente und Konzernverbindungen lassen sich löschen wie bisher.
