@@ -1,0 +1,3 @@
+2026-12-24
+
+Das Info-Symbol in der Kopfzeile ist jetzt genauso hoch wie die Versionsnummer und steht auf derselben Linie. Es bleibt gut anklickbar.
