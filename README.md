@@ -207,12 +207,17 @@ gelöscht werden. Bearbeiten zwei Personen denselben Eintrag, wird die zweite ge
 Zuerst app-portal starten (Port 8097), dann:
 
 ```bash
+docker login dhi.io      # einmalig, mit einem kostenlosen Docker-Konto
 cp .env.example .env
 docker compose up -d --build
 ```
 
 Unter http://localhost:8097 anmelden und danach http://localhost:8766 öffnen. Läuft das Portal direkt auf dem Rechner statt als
 Container, muss es für Docker erreichbar sein: `PORTAL_HOST=0.0.0.0`.
+
+Der Container läuft nicht als root. Unter Linux ohne Docker Desktop deshalb `APP_USER` in `.env` auf den Besitzer des Ordners `data`
+setzen und den Ordner vorher anlegen (`mkdir -p data`). Hat ihn noch eine frühere Version als root angelegt, einmalig
+`sudo chown -R "$(id -u):$(id -g)" data`.
 
 Ohne Docker:
 
@@ -233,6 +238,19 @@ Ohne Keys ist das Tracing aus.
 
 Dateiinhalte gehen nie an Langfuse. Auch die Werte der Geschäftspartner werden **nicht** übertragen, weil es Kontaktdaten sein können. Mit `LANGFUSE_LOG_CONTENT=true` gehen
 sie mit. Das ist anders als bei quackflow-F14, dort ist die Übertragung voreingestellt.
+
+## Gehärtetes Image
+
+Das Image baut wie bei [bloodhound-F14](https://github.com/LilianDK/bloodhound-F14) auf den
+[Docker Hardened Images](https://docs.docker.com/dhi/) auf (`dhi.io/python:3.12-debian13`):
+
+- **Keine Shell, kein Debian-Paketmanager.** pip liegt dem Basis-Image bei, kann als Nutzer ohne root-Rechte aber nichts an der App ändern. `kubectl exec … sh` geht deshalb nicht, zur Fehlersuche `kubectl debug` verwenden.
+- **Nicht root:** Das Image läuft als Nutzer 65532. Im Cluster gilt weiterhin 10001 aus dem Chart, die Daten im
+  Datenspeicher gehören diesem Nutzer.
+- **Geprüft vor dem Hochladen:** Der Workflow führt die Tests im fertigen Image aus, mit schreibgeschütztem Dateisystem und ohne
+  Sonderrechte.
+
+Zum Bauen ist eine Anmeldung bei `dhi.io` nötig. Der Workflow nimmt dafür dasselbe Token wie für Docker Hub.
 
 ## SBOM
 

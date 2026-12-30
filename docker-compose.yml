@@ -1,9 +1,11 @@
+# Einmalig vor dem ersten Bauen: docker login dhi.io   (gehärtete Basis-Images, kostenloses Docker-Konto)
 name: leaper-arc
 
 services:
   app:
     build: ./app
     image: ${DOCKERHUB_USER:-leaper}/leaper-arc:${TAG:-latest}
+    user: ${APP_USER:-65532:65532}
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8766}:8000"
