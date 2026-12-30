@@ -105,7 +105,7 @@ jobs:
           curl -fsS http://127.0.0.1:8002/ | grep -q "leaper-ARC"
 
           test "$(docker exec standard python -c 'import os; print(os.getuid())')" = 65532
-          for tool in sh bash apt pip; do
+          for tool in sh bash apt apt-get dpkg; do
             if docker run --rm --entrypoint "$tool" leaper-arc:check --version >/dev/null 2>&1; then
               echo "$tool ist im Image, sollte es aber nicht sein"; exit 1
             fi

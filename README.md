@@ -244,7 +244,7 @@ sie mit. Das ist anders als bei quackflow-F14, dort ist die Übertragung voreing
 Das Image baut wie bei [bloodhound-F14](https://github.com/LilianDK/bloodhound-F14) auf den
 [Docker Hardened Images](https://docs.docker.com/dhi/) auf (`dhi.io/python:3.12-debian13`):
 
-- **Keine Shell, kein Paketmanager, kein pip.** `kubectl exec … sh` geht deshalb nicht, zur Fehlersuche `kubectl debug` verwenden.
+- **Keine Shell, kein Debian-Paketmanager.** pip liegt dem Basis-Image bei, kann als Nutzer ohne root-Rechte aber nichts an der App ändern. `kubectl exec … sh` geht deshalb nicht, zur Fehlersuche `kubectl debug` verwenden.
 - **Nicht root:** Das Image läuft als Nutzer 65532. Im Cluster gilt weiterhin 10001 aus dem Chart, die Daten im
   Datenspeicher gehören diesem Nutzer.
 - **Geprüft vor dem Hochladen:** Der Workflow führt die Tests im fertigen Image aus, mit schreibgeschütztem Dateisystem und ohne

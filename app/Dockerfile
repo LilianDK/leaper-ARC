@@ -14,7 +14,7 @@ RUN uv venv --python /usr/bin/python3.12 /opt/venv \
     && uv pip install --python /opt/venv/bin/python -r requirements.txt
 RUN mkdir -p /dirs/data
 
-# Fertiges Image: ohne Shell und Paketmanager, läuft als Nutzer nonroot (65532)
+# Fertiges Image: ohne Shell und apt, läuft als Nutzer nonroot (65532)
 FROM dhi.io/python:3.12-debian13
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
