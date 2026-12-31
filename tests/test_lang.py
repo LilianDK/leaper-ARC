@@ -5,7 +5,9 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-APP = Path(__file__).resolve().parents[1] / "app"
+import config
+
+APP = Path(config.__file__).resolve().parent   # auch im fertigen Image, dort liegen die Tests woanders
 STATIC = APP / "static"
 DICTIONARY = STATIC / "js/lang-en.js"
 PAGES = ["index.html"]
