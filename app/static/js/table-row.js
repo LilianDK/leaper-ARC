@@ -13,7 +13,7 @@ function show(value, type) {
   if (isEmpty(value)) return '<span class="null">–</span>';
   if (type === "links") return value.map((l) => `<span class="line">${linkHtml(l)}</span>`).join("");
   if (type === "contacts") return value.map((c) => `<span class="line">${contactHtml(c)}${dueMark([c])}</span>`).join("");
-  return esc(plain(value, type));
+  return type === "text" ? `<span translate="no">${esc(value)}</span>` : esc(plain(value, type));
 }
 
 /** Wert, den es nach der Regel „nur bei Ja“ nicht geben dürfte, etwa weil er älter ist als die Regel. */
@@ -27,7 +27,7 @@ function cell(p, a, unfolded) {
   const value = p.values[a.id];
   if (unfolded) {
     const long = a.type === "text" && value?.length > 60;
-    return `<td>${mismatch(p, a)}${long ? `<div class="long">${esc(value)}</div>` : show(value, a.type)}</td>`;
+    return `<td>${mismatch(p, a)}${long ? `<div class="long" translate="no">${esc(value)}</div>` : show(value, a.type)}</td>`;
   }
   if (a.type === "links" && value?.length > 1) return `<td><button class="link" type="button" data-fold="${p.id}">${value.length} ${esc(a.name)}</button></td>`;
   if (a.type === "contacts" && value) {

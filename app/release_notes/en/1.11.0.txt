@@ -1,0 +1,14 @@
+The radar now shows the history: how partners change over time.
+
+As a user I want to see the radar on an earlier day, so that I understand how the partners have developed.
+- The slider above the radar sets the day, “Play” runs from the beginning to today.
+
+As a user I want to recognise changes, so that I notice new skills and different tiers.
+- On request, the radar marks what is new, has changed tier, is now backed by evidence or has been dropped.
+- A list names all changes, and each partner shows its own history.
+
+What the history knows:
+- Notes count from their date, documents from the day they were entered.
+- Changes to descriptions and deleted documents are only recorded from this version onwards.
+- New topics or keywords also apply retroactively and do not look like a development.
+- Deleted notes also disappear from the history.

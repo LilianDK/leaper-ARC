@@ -11,7 +11,7 @@ def test_alle_lesen_nur_admin_pflegt(client):
     url = f"/api/releases/{r['id']}"
     assert client.put(url, json={**NOTE, "revision": 1}, headers=USER).status_code == 403
     assert client.delete(url + "?revision=1", headers=USER).status_code == 403
-    assert client.get("/api/releases", headers=USER).json() == [{**NOTE, "id": r["id"], "revision": 1}]
+    assert client.get("/api/releases", headers=USER).json() == [{**NOTE, "id": r["id"], "revision": 1, "text_en": None}]
 
 
 def test_aendern_und_loeschen(client):

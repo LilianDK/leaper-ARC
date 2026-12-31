@@ -1,0 +1,1 @@
+The whole application is now available in English as well. The button “EN” or “DE” in the header switches the language, and the browser remembers the choice.

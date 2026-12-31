@@ -49,3 +49,21 @@ def test_current_version_has_valid_release_note():
     for title, content in files.items():
         released_on, text = content.split("\n", 1)
         ReleaseIn(title=title, released_on=released_on, text=text)  # sonst ließe sich der Eintrag nicht bearbeiten
+
+
+def test_every_delivered_note_has_an_english_version():
+    folder = APP / "release_notes"
+    assert {f.name for f in folder.glob("*.txt")} == {f.name for f in (folder / "en").glob("*.txt")}
+
+
+def test_english_version_only_while_the_text_is_unchanged(client):
+    _deliver("9.0.0")
+    english = storage.migrations.RELEASE_NOTES / "en"
+    english.mkdir()
+    (english / "9.0.0.txt").write_text("New\n", encoding="utf-8")
+    storage.init()
+    entry = client.get("/api/releases", headers=ADMIN).json()[0]
+    assert entry["text_en"] == "New"
+    body = {"title": "9.0.0", "released_on": "2026-01-02", "text": "Geändert", "revision": entry["revision"]}
+    assert client.put(f"/api/releases/{entry['id']}", json=body, headers=ADMIN).status_code == 200
+    assert client.get("/api/releases", headers=ADMIN).json()[0]["text_en"] is None

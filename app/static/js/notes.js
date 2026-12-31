@@ -41,7 +41,7 @@ function note(n) {
     ? `Löschen? <button class="primary" type="button" data-note="delete" data-id="${n.id}">Ja</button> <button class="ghost" type="button" data-note="keep">Nein</button>`
     : `<button class="link" type="button" data-note="edit" data-id="${n.id}">Bearbeiten</button> <button class="link" type="button" data-note="ask" data-id="${n.id}">Löschen</button>`;
   return `<article class="note">${everywhere ? `<button class="link note-partner" type="button" data-note="goto" data-id="${n.partner_id}">${esc(label(n.partner_id))}</button>` : ""}
-    <p>${esc(n.text)}</p>
+    <p translate="no">${esc(n.text)}</p>
     <footer><span>${esc(origin(n))}${n.updated_at ? `<br>geändert von ${esc(n.updated_by)} · ${momentText(n.updated_at)}` : ""}</span><span>${actions}</span></footer></article>`;
 }
 

@@ -55,7 +55,7 @@ function row(d) {
     ? `Endgültig löschen? <button class="primary" type="button" data-delete="${d.id}">Ja</button> <button class="ghost" type="button" data-keep>Nein</button>`
     : `<button class="ghost" type="button" data-ask="${d.id}">Löschen</button>`;
   return `<tr>
-    <td title="${numberOf(d.partner_id)}">${esc(label(d.partner_id))}</td>
+    <td title="${numberOf(d.partner_id)}" translate="no">${esc(label(d.partner_id))}</td>
     <td><select class="input" data-doc="${d.id}" data-k="kind" aria-label="Art von ${esc(d.filename)}">${kindOptions(d.kind)}</select></td>
     <td>${source(d)}</td>
     <td><input class="input" type="date" data-doc="${d.id}" data-k="valid_until" value="${d.valid_until ?? ""}" aria-label="Ablaufdatum von ${esc(d.filename)}"></td>
