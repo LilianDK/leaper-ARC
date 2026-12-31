@@ -1,0 +1,1 @@
+The info icon in the header is now as tall as the version number and sits on the same line. It remains easy to click.

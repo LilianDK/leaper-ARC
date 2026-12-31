@@ -1,0 +1,15 @@
+New tab “Review”: it shows people whose name and e-mail address nobody has confirmed for a while.
+
+As a user I want to see which personal data has not been checked for a while, so that we do not store outdated information.
+- The tab shows the number of people due, and the table shows “review” next to them.
+- For existing people, the period starts with the last change to their business partner.
+
+As a user I want to confirm a person as “Still current” with one click, so that the period starts again.
+- Date and user of the last check are visible.
+
+As the user “admin” I want to delete people who are no longer needed at the push of a button, so that we comply with data protection.
+- The app asks before deleting. It never deletes anything on its own.
+- The person also disappears from the removed fields of this business partner. Please check notes yourself.
+
+As an admin I want to set the review period, so that it matches our requirements.
+- The default is 12 months.

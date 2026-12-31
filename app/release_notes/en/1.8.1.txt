@@ -1,0 +1,5 @@
+Only the user “admin” can delete business partners now. Everyone else no longer sees the button; creating and editing work as before.
+
+As an admin I want only the user “admin” to be able to delete business partners, so that nobody removes entries by accident or on purpose.
+- The rule applies in the interface and in the API.
+- Notes, documents and group links can be deleted as before.

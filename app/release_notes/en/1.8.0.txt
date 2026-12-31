@@ -1,0 +1,143 @@
+SUMMARY
+
+leaper-ARC is the shared record of business partners. A table shows master data, contacts, contracts and notes, a graph shows the connections between industries, groups and OPIDs. The admin decides which fields exist.
+New in 1.8.0: every version brings its own release note. The code was also tidied up, which changes nothing about usage or data.
+
+All features follow as user stories, the way they would be commissioned from a development team. “Users” are all signed-in people, including admins. The points below each story are the acceptance criteria.
+
+
+1. SIGN-IN AND ROLES
+
+1.1 As a user I want to sign in through the app-portal, so that I do not need a separate password for leaper-ARC.
+- Name and role come from the portal.
+- There is no access without a valid sign-in or while the portal is unreachable.
+
+1.2 As an admin I want to be the only one to maintain the fields of the table and the release notes, so that the structure stays consistent.
+- Partners, groups, documents and notes are maintained by all users.
+
+
+2. BUSINESS PARTNERS
+
+2.1 As a user I want to create, change and delete business partners directly in the table, so that maintenance is quick.
+- Enter saves, Escape cancels.
+- Errors are shown at the row, and the input is kept.
+- Before deleting, the app asks and names the shareholdings and notes that will be deleted as well.
+- Partners with documents can only be deleted once the documents have been removed.
+
+2.2 As a user I want a unique ID such as leaper-001 for every entry, so that I can refer to it reliably.
+- The app assigns the ID consecutively. It cannot be changed and is never assigned a second time.
+
+2.3 As a user I want to see each entry on one line and expand it if needed, so that the table stays clear even with many entries.
+- When collapsed, several OPIDs are shown as a number, and people by the first name in the list.
+- The table loads more rows while scrolling.
+
+2.4 As a user I want to search and sort by ID, tier and every field, so that I find partners quickly.
+- The search covers all fields, ID, tier and notes.
+
+2.5 As a user I want to be warned if someone has changed the same entry in the meantime, so that no change is lost.
+- The last change and the person are shown in the row.
+
+
+3. DEFINING FIELDS
+
+3.1 As an admin I want to create, rename, sort and remove fields, so that the table fits our needs.
+- Types: text, number, date, yes/no, selection, multiple selection, links, people. Every field can be mandatory.
+- Renaming and sorting do not change any values.
+- Removed fields can be restored with their values.
+- The type or the selection values only change if all existing values fit.
+
+3.2 As an admin I want to make a field available only when another field is “Yes”, so that, for example, critical infrastructure sectors are only possible for a certain domain.
+- If “Yes” is withdrawn, the app warns before it removes values.
+- Older values that violate the rule stay and are marked.
+
+3.3 As a user I want to store several OPIDs with a link for each partner, so that I get straight to the case.
+
+3.4 As a user I want to store several contact persons and internal contacts with their e-mail address, so that it is clear who is responsible.
+- Clicking the address opens a new e-mail.
+
+
+4. TIERS
+
+4.1 As a user I want to see a tier for each partner automatically, so that I recognise the state of the cooperation.
+- Platinum: at least one valid cooperation agreement.
+- Gold: at least three valid NDAs.
+- Silver: one or two valid NDAs.
+- Stone: everything else.
+- Expired documents do not count. The tier cannot be changed by hand.
+
+
+5. DOCUMENTS
+
+5.1 As a user I want to store NDAs, cooperation agreements and other documents as a link or path, so that I find them with the partner.
+- Links open in a new tab, paths can be copied.
+- The list can be filtered by partner.
+
+5.2 As a user I want to store an expiry date and see in time what is about to expire, so that no contract ends unnoticed.
+- From 90 days before expiry onwards, the document is marked. The tab shows the number.
+- Without a date, the document is considered unlimited.
+
+
+6. NOTES
+
+6.1 As a user I want to pin notes as slips of paper in their own window, so that the table stays short.
+- The app sets author and date.
+- Only the person who wrote the note and an admin can change and delete it.
+
+6.2 As a user I want to search notes by text, author and date, so that I find agreements again.
+- The search covers one or all partners.
+
+
+7. GROUPS
+
+7.1 As a user I want to link parent companies and subsidiaries with their share in per cent, so that groups become visible.
+- A subsidiary can have several parents, together at most 100 %.
+- The share may remain unknown. Circles are not possible.
+
+7.2 As a user I want to see the calculated share across several levels, so that I know the actual shareholding.
+
+
+8. GRAPH
+
+8.1 As a user I want to see the relationships as a hierarchy of translucent layers, so that I recognise connections at a glance.
+- Layers: industries, critical infrastructure sectors, parents, subsidiaries, second-tier subsidiaries and further levels, OPIDs.
+- Layers can be shown and hidden, and the view can be zoomed and moved.
+
+8.2 As a user I want to see the two industries as equal pillars, so that I recognise who belongs to which or to both.
+- Companies from both are in the middle.
+- The pillars are the first two yes/no fields. The admin gives them their names.
+
+8.3 As a user I want to click a node, so that its connections are highlighted.
+- From there you get to the partner in the table.
+
+8.4 As a user I want to filter by one or more OPIDs, so that I only see the companies involved.
+
+
+9. EXPORT
+
+9.1 As a user I want to export all partners as Excel or YAML, so that I can use them elsewhere.
+- The export contains ID, tier, all fields, shareholdings, documents and notes.
+
+9.2 As a user I want to get all contacts with e-mail for an OPID as Excel, so that I can write to everyone involved.
+- Companies without a contact are marked in the list.
+
+
+10. INTERFACE
+
+10.1 As a user I want to read the release notes using the info icon, so that I know what is new.
+- Every version brings its own entry. Admins can add, change and delete entries.
+
+10.2 As a user I want to switch between a light and a dark view, so that I can work comfortably.
+- The browser remembers the choice. The app can also be used on a phone.
+
+10.3 As a user I want to be accompanied by a little leaper while maintaining data, so that work is more fun.
+- It follows the mouse, does not get in the way of clicks and stays away when “reduced motion” is set.
+- Robot grasshoppers can be seen in the background, and the blue grasshopper is the icon in the browser tab.
+
+
+11. OPERATIONS
+
+11.1 As operations I want every change to be delivered automatically after passing tests, so that new versions arrive in the cluster without manual work.
+- Route: GitHub, Docker Hub, Argo CD.
+
+11.2 As operations I want to trace changes and exports in Langfuse, so that I see errors and usage.
+- By default, partner contents are not transferred. Without credentials, tracing is off.

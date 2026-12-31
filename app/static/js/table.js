@@ -60,7 +60,7 @@ function headRow() {
     const dir = sort.id === id ? sort.dir : 0;
     return `<th aria-sort="${dir ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${id}">${title}${dir ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
   };
-  const attributes = state.attributes.map((a) => head(a.id, `${esc(a.name)}${a.required ? " *" : ""}`)).join("");
+  const attributes = state.attributes.map((a) => head(a.id, `<span translate="no">${esc(a.name)}</span>${a.required ? " *" : ""}`)).join("");
   return `<tr>${head("number", "ID")}${head("tier", "Stufe")}${attributes}<th>Konzern</th><th>Dokumente</th><th>Notizen</th><th>Geändert</th><th class="actions"></th></tr>`;
 }
 
@@ -174,6 +174,7 @@ export function initTable() {
     renderTable();
   });
   $("search").addEventListener("input", () => { limit = PAGE; renderTable(); });
+  document.addEventListener("lang:change", () => { if (!isEditing()) renderTable(); });
   $("partner-add").addEventListener("click", () => edit(null));
   for (const button of exportButtons()) button.addEventListener("click", () => exportFile(button.dataset.export));
 }

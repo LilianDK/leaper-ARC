@@ -1,0 +1,14 @@
+New tab “Radar”: it shows which partner has skills in which topic and which sentence this comes from.
+
+As a user I want to see descriptions and notes sorted by topic, so that I find suitable partners and gaps.
+- Platinum partners are on the inside, stone on the outside. A filled dot is backed by a note, an empty one is only mentioned in the description.
+- Arrangements such as appointments are left out, reservations are dashed.
+- Notes and text attributes with “Beschreibung” in their name are evaluated.
+
+As a user I want to correct a wrong assignment, so that the radar is right for everyone.
+- The assignment is not always correct. Uncertain ones are marked.
+
+As an admin I want to define topics and keywords, so that the radar suits our business.
+- Eight topics are provided as a suggestion.
+
+The evaluation runs entirely within the app. No texts are sent outside.

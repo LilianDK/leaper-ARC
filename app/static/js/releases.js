@@ -27,7 +27,7 @@ function entry(r) {
     ? `Löschen? <button class="primary" type="button" data-release="delete" data-id="${r.id}">Ja</button> <button class="ghost" type="button" data-release="keep">Nein</button>`
     : `<button class="link" type="button" data-release="edit" data-id="${r.id}">Bearbeiten</button> <button class="link" type="button" data-release="ask" data-id="${r.id}">Löschen</button>`;
   return `<article class="release"><header><h3>${esc(r.title)}</h3><time datetime="${r.released_on}">${dateText(r.released_on)}</time><span class="release-actions">${actions}</span></header>
-    <p>${esc(r.text)}</p></article>`;
+    <p translate="no">${esc((Lang.current === "en" && r.text_en) || r.text)}</p></article>`;
 }
 
 function render() {
@@ -85,6 +85,7 @@ export function initReleases(appInfo, isAdmin) {
     dialog.showModal();
     if (!editing) run(async () => {});
   });
+  document.addEventListener("lang:change", render);
   $("release-close").addEventListener("click", () => dialog.close());
   $("release-add").addEventListener("click", () => {
     deleting = null;

@@ -1,11 +1,23 @@
 """Release Notes."""
+from storage import migrations
 from storage.base import Conflict, NotFound, transaction
 
 
+def _english(title: str, text: str) -> str | None:
+    """Englische Fassung einer mitgelieferten Release Note. Von Hand geänderte und eigene Einträge haben keine."""
+    folder = migrations.RELEASE_NOTES
+    files = {f.stem: f for f in folder.glob("*.txt")}   # der Titel kommt vom Admin, also nie als Pfad verwenden
+    if title not in files or files[title].read_text(encoding="utf-8").split("\n", 1)[1].strip() != text:
+        return None
+    english = folder / "en" / files[title].name
+    return english.read_text(encoding="utf-8").strip() if english.exists() else None
+
+
 def load() -> list[dict]:
-    """Neueste zuerst."""
+    """Neueste zuerst, mitgelieferte Einträge auch auf Englisch (text_en)."""
     with transaction() as con:
-        return [dict(r) for r in con.execute("SELECT * FROM releases ORDER BY released_on DESC, id DESC")]
+        rows = [dict(r) for r in con.execute("SELECT * FROM releases ORDER BY released_on DESC, id DESC")]
+    return [{**r, "text_en": _english(r["title"], r["text"])} for r in rows]
 
 
 def _check(con, release_id: int, revision: int) -> None:

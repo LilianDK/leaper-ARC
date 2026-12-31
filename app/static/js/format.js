@@ -2,16 +2,16 @@
 
 export const isEmpty = (v) => v === null || v === undefined || v === "";
 
-/** Zahl ohne Tausenderpunkte. digits: höchstens so viele Nachkommastellen */
+/** Zahl ohne Tausenderpunkte, in beiden Sprachen mit Komma, weil derselbe Text in Eingabefeldern steht. digits: höchstens so viele Nachkommastellen */
 export const numberText = (n, digits = 15) => n.toLocaleString("de-DE", { useGrouping: false, maximumFractionDigits: digits });
 
-/** JJJJ-MM-TT als TT.MM.JJJJ */
-export const dateText = (iso) => iso.split("-").reverse().join(".");
+/** JJJJ-MM-TT als TT.MM.JJJJ, englisch als TT/MM/JJJJ */
+export const dateText = (iso) => iso.split("-").reverse().join(Lang.current === "en" ? "/" : ".");
 
 const DAY = { day: "2-digit", month: "2-digit", year: "numeric" };
 /** Zeitpunkt aus dem Backend (UTC) in der Zeitzone des Browsers. */
-export const dayText = (iso) => new Date(iso).toLocaleDateString("de-DE", DAY);
-export const momentText = (iso) => new Date(iso).toLocaleString("de-DE", { ...DAY, hour: "2-digit", minute: "2-digit" });
+export const dayText = (iso) => new Date(iso).toLocaleDateString(Lang.locale, DAY);
+export const momentText = (iso) => new Date(iso).toLocaleString(Lang.locale, { ...DAY, hour: "2-digit", minute: "2-digit" });
 
 /** Tag eines Zeitpunkts in der Zeitzone des Browsers als JJJJ-MM-TT. */
 export function dayOf(moment) {

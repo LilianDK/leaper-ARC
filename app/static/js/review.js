@@ -46,8 +46,8 @@ function row(x, i) {
     : `<button class="secondary" type="button" data-review="confirm" data-i="${i}" ${off}>Noch aktuell</button>${state.me.may_delete
       ? ` <button class="ghost" type="button" data-review="ask" data-i="${i}" ${off}>Löschen</button>` : ""}`;
   return `<tr>
-    <td title="${numberOf(partner.id)}">${esc(label(partner.id))}</td>
-    <td>${esc(attribute.name)}</td>
+    <td title="${numberOf(partner.id)}" translate="no">${esc(label(partner.id))}</td>
+    <td translate="no">${esc(attribute.name)}</td>
     <td>${contactHtml(contact)}</td>
     <td class="changed">${dayText(contact.checked_at)} · ${esc(contact.checked_by)}</td>
     <td><span class="expiry ${due ? "soon" : ""}">${due ? "zu prüfen" : `aktuell bis ${dayText(dueDate(contact))}`}</span></td>

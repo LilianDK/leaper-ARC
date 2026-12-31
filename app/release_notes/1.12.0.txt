@@ -1,0 +1,3 @@
+2026-12-31
+
+Die ganze Anwendung gibt es jetzt auch auf Englisch. Der Knopf „EN“ oder „DE“ in der Kopfzeile schaltet die Sprache um, der Browser merkt sich die Wahl.
