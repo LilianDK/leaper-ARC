@@ -10,35 +10,94 @@ import config
 DB_FILE = Path(config.DATA_DIR) / "leaper.db"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS attributes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, type TEXT NOT NULL, required INTEGER NOT NULL,
-  options TEXT NOT NULL, position INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1, depends_on INTEGER);
+  id INTEGER PRIMARY KEY AUTOINCREMENT,  -- Kennung des Attributs
+  name TEXT NOT NULL,  -- Name des Attributs
+  type TEXT NOT NULL,  -- Art des Werts, z. B. Text oder Auswahl
+  required INTEGER NOT NULL,  -- 1 = Pflichtfeld
+  options TEXT NOT NULL,  -- Werte zur Auswahl (JSON)
+  position INTEGER NOT NULL,  -- Platz in der Reihenfolge
+  active INTEGER NOT NULL DEFAULT 1,  -- 0 = ausgeblendet, Werte bleiben erhalten
+  depends_on INTEGER  -- Ja/Nein-Attribut, von dem dieses abhängt
+);
 CREATE TABLE IF NOT EXISTS partners (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
-  updated_at TEXT NOT NULL, updated_by TEXT NOT NULL);
+  id INTEGER PRIMARY KEY AUTOINCREMENT,  -- Kennung des Partners
+  data TEXT NOT NULL,  -- Werte je Attribut-Kennung (JSON)
+  version INTEGER NOT NULL DEFAULT 1,  -- Stand, zählt bei jeder Änderung hoch
+  updated_at TEXT NOT NULL,  -- Zeitpunkt der letzten Änderung
+  updated_by TEXT NOT NULL  -- wer zuletzt geändert hat
+);
 CREATE TABLE IF NOT EXISTS shares (
-  parent INTEGER NOT NULL, child INTEGER NOT NULL, percent REAL, PRIMARY KEY (parent, child));
+  parent INTEGER NOT NULL,  -- Muttergesellschaft
+  child INTEGER NOT NULL,  -- Tochtergesellschaft
+  percent REAL,  -- Anteil in Prozent, NULL = unbekannt
+  PRIMARY KEY (parent, child)
+);
 CREATE TABLE IF NOT EXISTS documents (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, partner_id INTEGER NOT NULL, kind TEXT NOT NULL, filename TEXT NOT NULL,
-  stored_as TEXT NOT NULL, size INTEGER NOT NULL, valid_until TEXT, uploaded_at TEXT NOT NULL, uploaded_by TEXT NOT NULL,
-  url TEXT);
+  id INTEGER PRIMARY KEY AUTOINCREMENT,  -- Kennung des Dokuments
+  partner_id INTEGER NOT NULL,  -- Partner, zu dem der Eintrag gehört
+  kind TEXT NOT NULL,  -- Art des Dokuments
+  filename TEXT NOT NULL,  -- Name des Dokuments
+  stored_as TEXT NOT NULL,  -- Name der gespeicherten Datei, nur bei Dateien bis Version 1.3.0
+  size INTEGER NOT NULL,  -- Größe der Datei in Byte, nur bei Dateien bis Version 1.3.0
+  valid_until TEXT,  -- gültig bis, NULL = unbefristet
+  uploaded_at TEXT NOT NULL,  -- Zeitpunkt, zu dem es eingetragen wurde
+  uploaded_by TEXT NOT NULL,  -- wer es eingetragen hat
+  url TEXT  -- Link oder Pfad zum Dokument
+);
 CREATE TABLE IF NOT EXISTS notes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, partner_id INTEGER NOT NULL, text TEXT NOT NULL, author TEXT NOT NULL,
-  created_at TEXT, updated_at TEXT, updated_by TEXT, revision INTEGER NOT NULL DEFAULT 1);
+  id INTEGER PRIMARY KEY AUTOINCREMENT,  -- Kennung der Notiz
+  partner_id INTEGER NOT NULL,  -- Partner, zu dem der Eintrag gehört
+  text TEXT NOT NULL,  -- Text der Notiz
+  author TEXT NOT NULL,  -- wer sie geschrieben hat
+  created_at TEXT,  -- Zeitpunkt, zu dem sie geschrieben wurde
+  updated_at TEXT,  -- Zeitpunkt der letzten Änderung
+  updated_by TEXT,  -- wer sie zuletzt geändert hat
+  revision INTEGER NOT NULL DEFAULT 1  -- Stand, zählt bei jeder Änderung hoch
+);
 CREATE TABLE IF NOT EXISTS releases (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, released_on TEXT NOT NULL, text TEXT NOT NULL,
-  revision INTEGER NOT NULL DEFAULT 1);
+  id INTEGER PRIMARY KEY AUTOINCREMENT,  -- Kennung der Release Note
+  title TEXT NOT NULL,  -- Titel der Release Note
+  released_on TEXT NOT NULL,  -- Datum der Veröffentlichung
+  text TEXT NOT NULL,  -- Text der Release Note
+  revision INTEGER NOT NULL DEFAULT 1  -- Stand, zählt bei jeder Änderung hoch
+);
 CREATE TABLE IF NOT EXISTS radar_topics (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, words TEXT NOT NULL, position INTEGER NOT NULL);
+  id INTEGER PRIMARY KEY AUTOINCREMENT,  -- Kennung des Themas
+  name TEXT NOT NULL,  -- Name des Themas
+  words TEXT NOT NULL,  -- Wörter, an denen das Thema erkannt wird (JSON)
+  position INTEGER NOT NULL  -- Platz in der Reihenfolge
+);
 CREATE TABLE IF NOT EXISTS radar_corrections (
-  partner_id INTEGER NOT NULL, sentence TEXT NOT NULL, topic_id INTEGER, caveat INTEGER NOT NULL, PRIMARY KEY (partner_id, sentence));
+  partner_id INTEGER NOT NULL,  -- Partner, zu dem der Eintrag gehört
+  sentence TEXT NOT NULL,  -- Prüfsumme des Satzes
+  topic_id INTEGER,  -- richtiges Thema, NULL = gehört nicht in den Radar
+  caveat INTEGER NOT NULL,  -- 1 = mit Vorbehalt
+  PRIMARY KEY (partner_id, sentence)
+);
 CREATE TABLE IF NOT EXISTS radar_since (
-  partner_id INTEGER NOT NULL, origin TEXT NOT NULL, sentence TEXT NOT NULL, since TEXT NOT NULL,
-  PRIMARY KEY (partner_id, origin, sentence));
+  partner_id INTEGER NOT NULL,  -- Partner, zu dem der Eintrag gehört
+  origin TEXT NOT NULL,  -- woher der Satz stammt: text = Beschreibung, note = Notiz
+  sentence TEXT NOT NULL,  -- Prüfsumme des Satzes
+  since TEXT NOT NULL,  -- Zeitpunkt, seit dem der Satz dort steht
+  PRIMARY KEY (partner_id, origin, sentence)
+);
 CREATE TABLE IF NOT EXISTS radar_past (
-  partner_id INTEGER NOT NULL, topic INTEGER NOT NULL, caveat INTEGER NOT NULL, since TEXT, until TEXT NOT NULL);
+  partner_id INTEGER NOT NULL,  -- Partner, zu dem der Eintrag gehört
+  topic INTEGER NOT NULL,  -- Thema, zu dem der Satz gehörte
+  caveat INTEGER NOT NULL,  -- 1 = mit Vorbehalt
+  since TEXT,  -- Zeitpunkt, seit dem der Satz dort stand, NULL = unbekannt
+  until TEXT NOT NULL  -- Zeitpunkt, zu dem er entfernt wurde
+);
 CREATE TABLE IF NOT EXISTS documents_past (
-  partner_id INTEGER NOT NULL, kind TEXT NOT NULL, since TEXT NOT NULL, until TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+  partner_id INTEGER NOT NULL,  -- Partner, zu dem der Eintrag gehört
+  kind TEXT NOT NULL,  -- Art des Dokuments
+  since TEXT NOT NULL,  -- Zeitpunkt, zu dem es eingetragen wurde
+  until TEXT NOT NULL  -- Zeitpunkt, bis zu dem es galt
+);
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,  -- Name des Werts, z. B. revision oder review_months
+  value INTEGER NOT NULL  -- Wert, z. B. ein Zähler oder eine Zahl von Monaten
+);
 """
 
 

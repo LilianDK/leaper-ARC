@@ -17,7 +17,7 @@ DELETER = "admin"  # nur dieser Benutzername darf Geschäftspartner und geprüft
 
 @dataclass(frozen=True)
 class User:
-    name: str
+    name: str  # Benutzername aus app-portal
     role: str  # "admin" oder "user"; alles außer "admin" hat nur die Rechte eines normalen Nutzers
 
     @property

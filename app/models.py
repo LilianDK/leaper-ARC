@@ -10,9 +10,9 @@ DocumentKind = Literal["nda", "cooperation", "other"]
 
 class AttributeIn(BaseModel):
     id: int | None = None  # None = neues Attribut
-    name: str = Field(min_length=1, max_length=100)
-    type: AttributeType = "text"
-    required: bool = False
+    name: str = Field(min_length=1, max_length=100)  # Name des Attributs, zugleich Spaltenüberschrift
+    type: AttributeType = "text"  # Typ der Werte, z. B. Text, Datum oder Auswahl
+    required: bool = False  # Pflichtangabe
     options: list[str] = []  # nur bei Typ "select" und "multi"
     depends_on: int | None = None  # ID eines Ja/Nein-Attributs: nur ausfüllbar, wenn dort „Ja“ steht
 
@@ -39,7 +39,7 @@ class AttributeIn(BaseModel):
 
 class AttributesIn(BaseModel):
     revision: int  # Stand, auf dem die Änderung beruht
-    attributes: list[AttributeIn] = Field(max_length=100)
+    attributes: list[AttributeIn] = Field(max_length=100)  # alle aktiven Attribute in ihrer Reihenfolge
 
 
 class PartnerIn(BaseModel):
@@ -47,17 +47,17 @@ class PartnerIn(BaseModel):
 
 
 class DocumentIn(BaseModel):
-    kind: DocumentKind
+    kind: DocumentKind  # Art: Geheimhaltungsvereinbarung (nda), Kooperationsvertrag (cooperation) oder anderes
     valid_until: date | None = None  # None = unbefristet
 
 
 class DocumentNew(DocumentIn):
-    partner_id: int
+    partner_id: int  # ID des Geschäftspartners
     url: str = Field(max_length=2000)  # Link oder Pfad
 
 
 class NoteIn(BaseModel):
-    text: str = Field(min_length=1, max_length=5000)
+    text: str = Field(min_length=1, max_length=5000)  # Text der Notiz
 
     @field_validator("text", mode="before")
     @classmethod
@@ -66,7 +66,7 @@ class NoteIn(BaseModel):
 
 
 class NoteNew(NoteIn):
-    partner_id: int
+    partner_id: int  # ID des Geschäftspartners
 
 
 class NoteUpdate(NoteIn):
@@ -75,8 +75,8 @@ class NoteUpdate(NoteIn):
 
 class ReleaseIn(BaseModel):
     title: str = Field(min_length=1, max_length=100)  # Versionsnummer oder Titel
-    released_on: date
-    text: str = Field(min_length=1, max_length=10_000)
+    released_on: date  # Tag der Veröffentlichung
+    text: str = Field(min_length=1, max_length=10_000)  # Text der Versionshinweise
 
     @field_validator("title", "text", mode="before")
     @classmethod
@@ -90,19 +90,19 @@ class ReleaseUpdate(ReleaseIn):
 
 class LinkRef(BaseModel):
     attribute: int  # ID eines Attributs vom Typ Links
-    label: str
+    label: str  # Bezeichnung des Links
 
 
 class ContactsExport(BaseModel):
-    links: list[LinkRef] = Field(min_length=1, max_length=10_000)
+    links: list[LinkRef] = Field(min_length=1, max_length=10_000)  # Links, deren Kontakte exportiert werden
 
 
 class ContactRef(BaseModel):
     """Eine Person bei einem Geschäftspartner, benannt durch ihre Angaben: So trifft es nie eine andere."""
-    partner_id: int
+    partner_id: int  # ID des Geschäftspartners
     attribute: int  # ID eines Attributs vom Typ Personen
-    label: str
-    email: str
+    label: str  # Name der Person
+    email: str  # E-Mail-Adresse der Person
 
 
 class ReviewIn(BaseModel):
@@ -111,8 +111,8 @@ class ReviewIn(BaseModel):
 
 class TopicIn(BaseModel):
     id: int | None = None  # None = neues Thema
-    name: str = Field(min_length=1, max_length=40)
-    words: list[str] = Field(max_length=50)
+    name: str = Field(min_length=1, max_length=40)  # Name des Themas im Radar
+    words: list[str] = Field(max_length=50)  # Stichwörter, an denen ein Satz zum Thema erkannt wird
 
     @field_validator("name", mode="before")
     @classmethod
@@ -133,13 +133,13 @@ class TopicsIn(BaseModel):
 
 
 class SentenceRef(BaseModel):
-    partner_id: int
+    partner_id: int  # ID des Geschäftspartners
     key: str = Field(max_length=64)  # Kennung des Satzes, siehe topics.key
 
 
 class CorrectionIn(SentenceRef):
     topic: int | None  # None = gehört nicht in den Radar
-    caveat: bool = False
+    caveat: bool = False  # der Satz enthält einen Vorbehalt
 
 
 class ShareIn(BaseModel):
