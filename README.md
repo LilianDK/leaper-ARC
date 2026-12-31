@@ -38,6 +38,7 @@ the choice; without one, the app starts in German. Switching keeps everything th
 - The switch covers the interface, the messages of the server, dates and the release notes delivered with the app.
 - Attribute names, selection values, topics of the radar, notes and all other entries stay as people wrote them. The Excel and YAML exports stay in German.
 - The radar compares German keywords, whatever language is selected.
+- Entries people write stay in the language they were written in. In the other ARC and F14 applications the connected language model translates them in both directions. leaper-ARC has no language model and no access to the outside, so there is nothing that could translate.
 
 German is the language in the code. The English texts are in `app/static/js/lang-en.js` (German text → English text), and `app/static/js/lang.js`
 applies them to the page. Elements with `translate="no"` are never translated. `tests/test_lang.py` fails if a text of the page or a message of the
