@@ -59,6 +59,9 @@ this, and the old values are kept as removed attributes “… (Text)”.
 In addition, every business partner has a fixed **ID** such as `leaper-001`. The app assigns it consecutively on creation. It cannot be
 changed and is not assigned again even after deletion. Entries from older versions have their ID immediately after the update.
 
+A click on a row opens a window with all fields of the business partner, which can also be edited there. With the keyboard, the ID
+opens it. “Edit” at the end of a row still edits directly in the table.
+
 In the table every entry is on one line, longer values are cut off and several OPIDs are shown as a number. The arrow in front of the
 ID expands the entry. While editing, Shift+Enter makes a new line and Enter saves. The table loads more rows while
 scrolling; search and sorting always apply to all entries.

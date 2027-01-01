@@ -1,4 +1,4 @@
-// Bearbeiten direkt in der Zeile: Felder je Attributtyp, abhängige Felder, Speichern
+// Bearbeiten in der Zeile oder im Fenster (partner-window.js): Felder je Attributtyp, abhängige Felder, Speichern
 import { $, esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
 import { attributeOf, columnCount, PAIRS, state } from "./state.js";
@@ -6,12 +6,15 @@ import { plain } from "./format.js";
 import { clearNotice, showError } from "./notice.js";
 import { tierHtml } from "./tiers.js";
 
-let editing = null;  // { id, version, values, error, busy, losing }, id = null bei neuem Eintrag
+let editing = null;  // { id, version, values, error, busy, losing, root }, id = null bei neuem Eintrag, root: Element mit den Feldern
 let changed = () => {};
 
 export const isEditing = () => editing !== null;
 export const isEditingNew = () => editing !== null && editing.id === null;
-export const isEdited = (id) => editing?.id === id;
+/** Ist die Zeile dieses Eintrags in Bearbeitung? */
+export const isEdited = (id) => editing?.id === id && !isEditingIn($("partner-fields"));
+export const isEditingIn = (root) => editing?.root === root;
+export const isSaving = () => Boolean(editing?.busy);
 /** Bearbeitung verwerfen. */
 export function stopEdit() { editing = null; }
 
@@ -46,6 +49,9 @@ function field(a) {
   return `<input ${common} type="text" ${a.type === "number" ? 'inputmode="decimal"' : ""} value="${esc(value)}">`;
 }
 
+/** Alle Felder für das Fenster. block(attribut, html) setzt Überschrift und Rahmen. */
+export const editFields = (block) => state.attributes.map((a) => block(a, field(a))).join("");
+
 /** Zeile in Bearbeitung, darunter eine Meldung oder Rückfrage. */
 export function editRow(tier) {
   const cells = state.attributes.map((a) => `<td>${field(a)}</td>`).join("");
@@ -55,19 +61,19 @@ export function editRow(tier) {
     <td class="group"></td><td class="group"></td><td class="group"></td><td class="changed"></td><td class="actions">
     <button class="primary" type="button" data-act="save" ${off}>Speichern</button>
     <button class="ghost" type="button" data-act="cancel" ${off}>Abbrechen</button></td></tr>`;
-  return row + message();
+  const text = editMessage();
+  return row + (text && `<tr class="row-error" role="alert"><td colspan="${columnCount()}"><div>${text}</div></td></tr>`);
 }
 
 /** Rückfrage, wenn beim Speichern Werte verloren gehen, oder die Fehlermeldung des Backends. */
-function message() {
+export function editMessage() {
   const { losing, error } = editing;
-  const row = (text, buttons) => `<tr class="row-error" role="alert"><td colspan="${columnCount()}"><div>${errorHtml(text)}${buttons}</div></td></tr>`;
   if (losing) {
-    return row(`„${attributeOf(losing[0].depends_on).name}“ steht nicht auf Ja. Beim Speichern wird entfernt: ${losing.map((a) => `${a.name} (${draftText(a)})`).join("; ")}.`,
-      ` <button class="primary" type="button" data-act="lose">Entfernen und speichern</button> <button class="secondary" type="button" data-act="back">Zurück</button>`);
+    return errorHtml(`„${attributeOf(losing[0].depends_on).name}“ steht nicht auf Ja. Beim Speichern wird entfernt: ${losing.map((a) => `${a.name} (${draftText(a)})`).join("; ")}.`)
+      + ` <button class="primary" type="button" data-act="lose">Entfernen und speichern</button> <button class="secondary" type="button" data-act="back">Zurück</button>`;
   }
   if (!error) return "";
-  return row(error.message, error.status === 409 || error.status === 404
+  return errorHtml(error.message) + (error.status === 409 || error.status === 404
     ? ' <button class="secondary" type="button" data-act="reload">Verwerfen und neu laden</button>' : "");
 }
 
@@ -78,7 +84,7 @@ function onInput(e) {
   if (attr && state.attributes.some((a) => a.depends_on === Number(attr))) {  // abhängige Felder freigeben oder sperren
     editing.losing = null;
     changed();
-    $("partner-rows").querySelector(`[data-attr="${attr}"]`).focus();
+    editing.root.querySelector(`[data-attr="${attr}"]`).focus();
   }
   if (link) editing.values[link][i][k] = e.target.value;
   if (multi) {
@@ -93,12 +99,12 @@ function editLinks({ linkAdd, linkDel, linkAttr }) {
   if (linkAdd) editing.values[linkAdd].push({ label: "", [PAIRS[attributeOf(Number(linkAdd)).type].key]: "" });
   else editing.values[linkAttr].splice(Number(linkDel), 1);
   changed();
-  if (linkAdd) [...$("partner-rows").querySelectorAll(`[data-link="${linkAdd}"][data-k="label"]`)].at(-1).focus();
+  if (linkAdd) [...editing.root.querySelectorAll(`[data-link="${linkAdd}"][data-k="label"]`)].at(-1).focus();
 }
 
-/** Zeile zum Bearbeiten öffnen, ohne partner für einen neuen Eintrag. */
-export function startEdit(partner) {
-  editing = { id: partner?.id ?? null, version: partner?.version, error: null, busy: false,
+/** Zum Bearbeiten öffnen, ohne partner für einen neuen Eintrag. root: Tabelle oder Fenster */
+export function startEdit(partner, root = $("partner-rows")) {
+  editing = { root, id: partner?.id ?? null, version: partner?.version, error: null, busy: false,
     values: Object.fromEntries(state.attributes.map((a) => {
       const value = partner?.values[a.id];
       if (a.type === "multi") return [a.id, value ?? []];
@@ -106,7 +112,7 @@ export function startEdit(partner) {
       return [a.id, a.type === "date" ? value ?? "" : plain(value, a.type)];
     })) };
   changed();
-  $("partner-rows").querySelector("tr.editing .input")?.focus();
+  (root.querySelector("tr.editing .input") ?? root.querySelector(".input"))?.focus();
 }
 
 /** Gesperrte Felder vor dem Speichern: Werte von früher bleiben unverändert, alle anderen gehen verloren. */
@@ -123,7 +129,7 @@ async function save(confirmed = false) {
   if (losing.length && !confirmed) {
     Object.assign(editing, { losing, error: null });
     changed();
-    $("partner-rows").querySelector('[data-act="back"]').focus();
+    document.querySelector('[data-act="back"]').focus();
     return;
   }
   const values = { ...editing.values, ...kept, ...Object.fromEntries(losing.map((a) => [a.id, null])) };  // Entwurf bleibt, falls es scheitert
@@ -148,7 +154,7 @@ async function save(confirmed = false) {
 function onKeydown(e) {
   if (!e.target.matches("[data-attr], [data-multi], [data-link]")) return;
   if (e.key === "Enter" && !(e.shiftKey && e.target.matches("textarea"))) { e.preventDefault(); save(); }  // Umschalt+Enter: neue Zeile
-  if (e.key === "Escape" && !editing.busy) actions.cancel();
+  if (e.key === "Escape") { e.preventDefault(); if (!editing.busy) actions.cancel(); }
 }
 
 /** Knöpfe der Zeile, dazu die Rückfrage darunter. */
@@ -159,14 +165,15 @@ export const actions = {
   cancel: () => { stopEdit(); changed(); },
 };
 
-/** render zeichnet die Tabelle neu. */
+/** render zeichnet Tabelle und Fenster neu. */
 export function initEditing(render) {
   changed = render;
-  const body = $("partner-rows");
-  body.addEventListener("click", (e) => {
-    const button = e.target.closest("[data-link-add], [data-link-del]");
-    if (button) editLinks(button.dataset);
-  });
-  body.addEventListener("input", onInput);
-  body.addEventListener("keydown", onKeydown);
+  for (const root of [$("partner-rows"), $("partner-fields")]) {
+    root.addEventListener("click", (e) => {
+      const button = e.target.closest("[data-link-add], [data-link-del]");
+      if (button) editLinks(button.dataset);
+    });
+    root.addEventListener("input", onInput);
+    root.addEventListener("keydown", onKeydown);
+  }
 }

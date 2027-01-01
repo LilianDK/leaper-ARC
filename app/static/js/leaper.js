@@ -1,7 +1,7 @@
 // Kleiner Leaper: hüpft der Maus hinterher, solange jemand etwas pflegt. Nur Zierde, fängt keine Klicks ab.
 // Bleibt weg, wenn das System „weniger Bewegung“ verlangt oder es keine Maus gibt.
 
-const EDITING = "tr.editing, tr.panel-row, .release-form, .note-form:focus-within, #doc-form:focus-within, #attr-box:focus-within, #topic-list:focus-within";
+const EDITING = "tr.editing, .partner-fields.editing, tr.panel-row, .release-form, .note-form:focus-within, #doc-form:focus-within, #attr-box:focus-within, #topic-list:focus-within";
 const SIZE = 46;       // Breite und Höhe in Pixeln
 const BESIDE = 22;     // Abstand zum Mauszeiger, damit er nichts verdeckt
 const REACH = 220;     // so weit kommt er mit einem Sprung
@@ -64,7 +64,7 @@ async function follow() {
   el.style.transform = place(at);
   while (allowed.matches && document.querySelector(EDITING)) {
     // Ein offenes Fenster liegt über der Seite, dann muss er darin sitzen
-    const home = document.querySelector("dialog[open]") ?? document.body;
+    const home = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
     if (el.parentElement !== home) home.append(el);
     const to = goal();
     if (Math.hypot(to.x - at.x, to.y - at.y) > 12) await hop(to);

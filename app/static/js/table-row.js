@@ -22,6 +22,9 @@ function mismatch(p, a) {
   return `<span class="mismatch" title="„${esc(attributeOf(a.depends_on).name)}“ steht nicht auf Ja">⚠</span> `;
 }
 
+/** Ganzer Wert eines Attributs, mit Hinweis, falls er nicht zur Regel passt. */
+export const valueHtml = (p, a) => mismatch(p, a) + show(p.values[a.id], a.type);
+
 /** Zelle eines Attributs. Zugeklappt steht bei mehreren Links die Anzahl da, bei Ansprechpartnern der erste Name. */
 function cell(p, a, unfolded) {
   const value = p.values[a.id];
@@ -34,7 +37,7 @@ function cell(p, a, unfolded) {
     const more = value.length > 1 ? ` <span class="share-info">+${value.length - 1}</span>` : "";
     return `<td title="${esc(plain(value, a.type))}"><button class="link" type="button" data-fold="${p.id}">${esc(value[0].label)}${more}</button>${dueMark(value)}</td>`;
   }
-  return `<td${value?.length > 15 && a.type !== "links" ? ` title="${esc(plain(value, a.type))}"` : ""}>${mismatch(p, a)}${show(value, a.type)}</td>`;
+  return `<td${value?.length > 15 && a.type !== "links" ? ` title="${esc(plain(value, a.type))}"` : ""}>${valueHtml(p, a)}</td>`;
 }
 
 // ---------- Zeile ----------
@@ -57,6 +60,6 @@ export function partnerRow(p, view) {
       ? ` <button class="ghost" type="button" data-act="ask" data-id="${p.id}" ${off}>Löschen</button>` : ""}`;
   const open = view.unfolded;
   const toggle = `<button class="fold" type="button" data-fold="${p.id}" aria-expanded="${open}" aria-label="${p.number} ${open ? "zuklappen" : "aufklappen"}">${open ? "▾" : "▸"}</button>`;
-  return `<tr class="${open ? "full" : "short"}${isOpen(p.id) ? " open" : ""}"><td class="number">${toggle}${p.number}</td><td>${tierHtml(view.tier)}</td>${cells}
+  return `<tr class="${open ? "full" : "short"}${isOpen(p.id) ? " open" : ""}" data-partner="${p.id}"><td class="number">${toggle}<button class="link" type="button" data-act="open" data-id="${p.id}" aria-haspopup="dialog" title="Alle Felder zeigen" ${off}>${p.number}</button></td><td>${tierHtml(view.tier)}</td>${cells}
     <td class="group">${groupCell(p, off)}</td><td class="group">${documentCell(p.id)}</td><td class="group">${noteCell(p.id)}</td><td class="changed">${dayText(p.updated_at)} · ${esc(p.updated_by)}</td><td class="actions">${actions}</td></tr>`;
 }

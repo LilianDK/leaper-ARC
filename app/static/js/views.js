@@ -1,5 +1,6 @@
 // Umschalten zwischen Tabelle, Graph, Dokumenten, Radar und der Prüfung von Personendaten
 import { $ } from "./dom.js";
+import { closePartner } from "./partner-window.js";
 import { openPanel } from "./shares.js";
 import { renderTable } from "./table.js";
 import { isEditing } from "./table-edit.js";
@@ -54,9 +55,13 @@ export function initViews() {
   initNotes(renderTable);
   initGraph(showPartner);
   initRadar(showPartner);
-  $("partner-rows").addEventListener("click", (e) => {
-    const button = e.target.closest("[data-documents]");
-    if (button) showDocuments(Number(button.dataset.documents));
-  });
+  for (const root of [$("partner-rows"), $("partner-fields")]) {
+    root.addEventListener("click", (e) => {
+      const button = e.target.closest("[data-documents]");
+      if (!button) return;
+      closePartner();
+      showDocuments(Number(button.dataset.documents));
+    });
+  }
   renderDue();
 }

@@ -1,4 +1,4 @@
-/* Fenster: Release Notes und Notizen.
+/* Fenster: Release Notes, Geschäftspartner und Notizen.
    Werte kommen aus theme.css. */
 
 /* ---------- Release Notes ---------- */
@@ -17,6 +17,21 @@
 .release-form textarea, .release-buttons { grid-column: 1 / -1; }
 .release-form textarea { resize: vertical; font: inherit; }
 .release-build { margin: var(--space-3) 0 0; font-family: var(--font-mono); font-size: var(--text-xs); }
+
+/* ---------- Geschäftspartner mit allen Feldern ---------- */
+.partner { width: min(860px, calc(100vw - 32px)); max-height: 88vh; }
+.partner[open] { display: flex; flex-direction: column; }
+.partner h2 { overflow-wrap: anywhere; }
+.partner .panel-foot { flex-wrap: wrap; }
+@media (max-width: 760px) { .partner .panel-foot .changed { flex-basis: 100%; } }
+.partner-number { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--muted); white-space: nowrap; }
+.partner-fields { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-content: start; gap: var(--space-3) var(--space-7); margin-top: var(--space-4); padding: 2px; }
+.partner-field { min-width: 0; }
+.partner-field.wide { grid-column: 1 / -1; }
+.partner-value { margin-top: var(--space-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.partner-fields.editing .partner-value { white-space: normal; }
+.partner-value a { color: var(--link); }
+.partner-value textarea { display: block; width: 100%; min-height: 0; max-height: 40vh; resize: vertical; field-sizing: content; line-height: 1.500; }
 
 /* ---------- Notizen als Zettel ---------- */
 .notes { width: min(980px, calc(100vw - 32px)); height: 80vh; }

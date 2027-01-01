@@ -15,6 +15,7 @@ th button:hover { color: var(--primary); }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr { background: var(--surface); }
 tbody tr:hover { background: var(--surface-2); }
+tbody tr[data-partner] { cursor: pointer; }
 tbody tr.editing { background: var(--surface-2); }
 tbody tr.editing td { padding: var(--space-2) 6px; min-width: 150px; }
 tbody tr.editing td:first-child { box-shadow: inset var(--accent-bar) 0 0 var(--primary); padding-left: 10px; }

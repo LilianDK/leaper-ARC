@@ -60,6 +60,8 @@ window.LANG_EN = {
   "Stufe ▼": "Tier ▼",
   "Konzern": "Group",
   "Geändert": "Changed",
+  "Geändert:": "Changed:",
+  "Alle Felder zeigen": "Show all fields",
   "Platin": "Platinum",
   "Silber": "Silver",
   "Stein": "Stone",

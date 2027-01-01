@@ -1,0 +1,6 @@
+A click on a row of the table now opens a window with all fields of the business partner.
+
+As a user I want to see all details of a business partner at a glance, so that I do not have to scroll sideways in the wide table.
+- The window also shows group, documents and notes. One click takes you there.
+- “Edit” in the window changes all fields one below the other.
+- The “Edit” button at the end of the row still works directly in the table as before.
