@@ -45,7 +45,7 @@ function radius(cells, R, width) {
   return Math.max(3, Math.min(R > 230 ? 12 : 8.5, ...fits));
 }
 
-const BADGES = { new: "+", up: "↑", down: "↓", proven: "✓", caveat: "!", claimed: "–", gone: "×" };
+const BADGES = { new: "+", up: "↑", down: "↓", proven: "✓", caveat: "~", claimed: "–", gone: "×" };
 
 /** Punkte, die es vorher schon gab, von ihrem alten Platz an den neuen gleiten lassen. */
 function glide(svg, dots, before) {
@@ -58,8 +58,8 @@ function glide(svg, dots, before) {
   }
 }
 
-/** topics: Namen der Sektoren, rings: Namen der Ringe von innen, dots: [{ topic, ring, kind, number, label, dim, selected, id, mark, from }].
- *  mark: Veränderung, siehe BADGES, from: Ring vorher. before: Ergebnis des letzten Zeichnens, dann bewegen sich die Punkte. */
+/** topics: Namen der Sektoren, rings: Namen der Ringe von innen, dots: [{ topic, ring, kind, number, label, dim, selected, sibling, critical, id, mark, from }].
+ *  selected: angeklickt, sibling: derselbe Partner in einem anderen Thema. critical: rotes Ausrufezeichen oben rechts. mark: Veränderung, siehe BADGES, from: Ring vorher. before: Ergebnis des letzten Zeichnens, dann bewegen sich die Punkte. */
 export function draw(svg, { topics, rings, dots, before }) {
   const size = svg.clientWidth;
   if (!size) return null;
@@ -84,10 +84,10 @@ export function draw(svg, { topics, rings, dots, before }) {
     const [x, y] = at((RINGS[d.from] + RINGS[d.from + 1]) / 2 * R, Math.atan2(d.y, d.x));
     return `<line class="trail${d.dim ? " dim" : ""}" x1="${x}" y1="${y}" x2="${d.x}" y2="${d.y}"/>`;
   });
-  const badge = (d) => `<g class="change ${d.mark}" transform="translate(${r * 0.85} ${-r * 0.85})"><circle r="${Math.max(5, r * 0.58)}"/><text font-size="${Math.max(9, r)}">${BADGES[d.mark]}</text></g>`;
-  const points = dots.map((d) => `<g class="dot ${d.kind}${d.dim ? " dim" : ""}${d.selected ? " selected" : ""}" data-dot="${d.id}" role="button" tabindex="${d.dim ? -1 : 0}"
+  const badge = (name, side, sign) => `<g class="change ${name}" transform="translate(${side * r * 0.85} ${-r * 0.85})"><circle r="${Math.max(5, r * 0.58)}"/><text font-size="${Math.max(9, r)}">${sign}</text></g>`;
+  const points = dots.map((d) => `<g class="dot ${d.kind}${d.dim ? " dim" : ""}${d.selected ? " selected" : d.sibling ? " sibling" : ""}" data-dot="${d.id}" role="button" tabindex="${d.dim ? -1 : 0}"
       aria-label="${esc(d.label)}" transform="translate(${d.x} ${d.y})"><title>${esc(d.label)}</title>
-      <circle class="halo" r="${Math.max(r + 3, 8)}"/><circle class="mark" r="${r}"/>${r >= 7 ? `<text font-size="${d.number.length > 2 ? r * 0.85 : r}">${d.number}</text>` : ""}${d.mark ? badge(d) : ""}</g>`);
+      <circle class="halo" r="${Math.max(r + 3, 8)}"/><circle class="mark" r="${r}"/>${r >= 7 ? `<text font-size="${d.number.length > 2 ? r * 0.85 : r}">${d.number}</text>` : ""}${d.mark ? badge(d.mark, -1, BADGES[d.mark]) : ""}${d.critical ? badge("critical", 1, "!") : ""}</g>`);
   const names = rings.map((name, i) => `<text class="ring-name" y="${-RINGS[i + 1] * R + 15}">${name}</text>`);
   svg.setAttribute("viewBox", `${-size / 2} ${-size / 2} ${size} ${size}`);
   svg.innerHTML = [...circles, ...sectors, ...trails, ...points, ...names].join("");

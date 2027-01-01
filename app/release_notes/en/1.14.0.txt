@@ -1,0 +1,10 @@
+The radar handles notes more precisely and shows criticism.
+
+As a user I want to see only the sentences about this topic when I click a dot, so that it is clear what it is based on.
+- Other sentences about the same partner are folded below.
+- Notes that say nothing about skills no longer enter the radar. They can still be assigned by hand.
+
+As a user I want to recognise negative notes at once, so that I am prepared before a conversation.
+- A small red exclamation mark is at the top right of the dot.
+- If the criticism is not about a particular topic, it is at all dots of the partner.
+- If the app is wrong, “Negative” at the sentence changes it. This applies to everyone.

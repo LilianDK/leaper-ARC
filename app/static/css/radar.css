@@ -21,6 +21,7 @@
 #radar .caveat .mark { stroke: var(--expired); stroke-dasharray: 3 2; }
 #radar .dim { opacity: 0.14; }
 #radar .dot:focus-visible .halo, #radar .selected .halo { stroke: var(--text); stroke-width: 2; }
+#radar .sibling .halo { stroke: var(--muted); stroke-width: 1; }
 
 .radar-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--muted); }
 .radar-key i { display: inline-block; width: 13px; height: 13px; margin-right: 6px; vertical-align: -2px; border: 2px solid var(--primary); border-radius: 50%; }
@@ -34,16 +35,21 @@
 #radar .gone .mark { stroke: var(--muted); stroke-dasharray: 2 2; }
 #radar .gone text { fill: var(--muted); }
 #radar .change circle { fill: var(--second); stroke: var(--surface); stroke-width: 1; }
-#radar .change.down circle, #radar .change.caveat circle { fill: var(--expired); }
+#radar .change.down circle, #radar .change.caveat circle, #radar .change.critical circle { fill: var(--expired); }
 #radar .change.gone circle, #radar .change.claimed circle { fill: var(--neutral); }
 #radar .change text { fill: var(--on-primary); }
+#radar .change.critical text { fill: var(--on-expired); }
 .radar-key b { display: inline-block; min-width: 1em; margin-right: 4px; color: var(--text); text-align: center; }
+.radar-key .critical { width: 14px; border-radius: 50%; background: var(--expired); color: var(--on-expired); font-size: 11px; line-height: 14px; }
 .radar-events { margin: var(--space-2) 0; padding: 0; list-style: none; font-size: var(--text-md); }
 .radar-events li { display: flex; gap: var(--space-3); padding: 5px 0; border-bottom: var(--border-width) solid var(--line); }
 .radar-events time { flex: 0 0 6em; color: var(--muted); font-variant-numeric: tabular-nums; }
 #radar-detail h3 { margin: var(--space-5) 0 0; font-size: var(--text-lg); color: var(--heading); }
 
 /* ---------- Belege ---------- */
+.other-evidence { margin-top: var(--space-4); }
+.other-evidence summary { margin-bottom: var(--space-3); cursor: pointer; font-size: var(--text-md); color: var(--link); }
+#radar-detail h3 + .evidence { margin-top: var(--space-3); }
 #radar-detail { scroll-margin-top: calc(var(--topbar-height) + var(--space-3)); }
 #radar-detail h2, .radar-cover h2 { margin: 0; font-size: 1.25rem; color: var(--heading); overflow-wrap: anywhere; }
 .evidence { margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface-2); border: var(--border-width) solid var(--line); }

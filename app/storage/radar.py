@@ -69,17 +69,19 @@ def _corrections(con) -> dict[tuple, dict]:
             for r in con.execute("SELECT * FROM radar_corrections")}
 
 
-def _match(matcher: analysis.Matcher, sentence: str, names: frozenset[str]) -> dict:
-    topic, unsure = matcher.match(sentence, names)
-    return {"topic": topic, "unsure": unsure, "caveat": topic is not None and analysis.has_caveat(sentence), "corrected": False}
+def _match(matcher: analysis.Matcher, sentence: str, names: frozenset[str], is_note: bool) -> dict:
+    """caveat ohne Thema gibt es nur bei Notizen: Kritik, die den Partner insgesamt betrifft."""
+    topic, unsure = matcher.match(sentence, names, analysis.LEAST_NOTE if is_note else analysis.LEAST)
+    caveat = analysis.is_critical(sentence) if is_note else topic is not None and analysis.has_caveat(sentence)
+    return {"topic": topic, "unsure": unsure, "caveat": caveat, "corrected": False}
 
 
 def assign(con, partner_id: int, sentences: dict[str, str]) -> dict[str, tuple[int | None, bool]]:
-    """Kennung -> (Thema, Vorbehalt) für Sätze eines Partners, Korrekturen eingerechnet."""
+    """Kennung -> (Thema, Vorbehalt) für Sätze aus der Beschreibung eines Partners, Korrekturen eingerechnet."""
     matcher, corrections = analysis.Matcher(_topics(con)), _corrections(con)
     people = [str(a["id"]) for a in attributes.active(con) if a["type"] == "contacts"]
     names = _names(json.loads(partners.get(con, partner_id)["data"]), people)
-    results = {k: corrections.get((partner_id, k)) or _match(matcher, s, names) for k, s in sentences.items()}
+    results = {k: corrections.get((partner_id, k)) or _match(matcher, s, names, False) for k, s in sentences.items()}
     return {k: (r["topic"], r["caveat"]) for k, r in results.items()}
 
 
@@ -88,7 +90,7 @@ def load(con) -> dict:
     matcher, corrections, items = analysis.Matcher(topics), _corrections(con), []
     for s in _sentences(con):
         names = s.pop("names")
-        items.append({**s, **(corrections.get((s["partner_id"], s["key"])) or _match(matcher, s["sentence"], names))})
+        items.append({**s, **(corrections.get((s["partner_id"], s["key"])) or _match(matcher, s["sentence"], names, s["note_id"] is not None))})
     orphans = corrections.keys() - {(i["partner_id"], i["key"]) for i in items}  # Satz gibt es nicht mehr
     con.executemany("DELETE FROM radar_corrections WHERE partner_id = ? AND sentence = ?", list(orphans))
     return {"revision": _revision(con), "topics": topics, "items": items, **history.past(con),
@@ -133,12 +135,12 @@ def _check_sentence(con, partner_id: int, key: str) -> None:
 
 
 def correct(partner_id: int, key: str, topic: int | None, caveat: bool) -> dict:
-    """topic = None: gehört nicht in den Radar."""
+    """topic = None: sagt nichts über Kompetenzen. Zusammen mit caveat: Kritik am Partner insgesamt."""
     with transaction() as con:
         _check_sentence(con, partner_id, key)
         if topic is not None and not con.execute("SELECT 1 FROM radar_topics WHERE id = ?", (topic,)).fetchone():
             raise NotFound("Dieses Thema gibt es nicht mehr. Bitte die Seite neu laden.")
-        con.execute("INSERT OR REPLACE INTO radar_corrections VALUES (?, ?, ?, ?)", (partner_id, key, topic, caveat and topic is not None))
+        con.execute("INSERT OR REPLACE INTO radar_corrections VALUES (?, ?, ?, ?)", (partner_id, key, topic, caveat))
         return load(con)
 
 

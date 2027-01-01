@@ -65,6 +65,27 @@ def test_vorbehalt():
     assert not topics.has_caveat("Keine Daten gehen nach außen.")
 
 
+def test_kritik():
+    for critical in ("Angebot kam zu spät.", "Immer wieder Ärger mit Rechnungen.", "Sind unzuverlässig.", "Waren mit der Cloud nicht zufrieden.",
+                     "Es gab Probleme beim Hosting.", "Hat leider nicht funktioniert.", "Lieferung verspätet.", "Nie pünktlich.", "Kein echtes Know-how."):
+        assert topics.is_critical(critical), critical
+    for fine in ("Keine Probleme beim Hosting.", "Noch nie Ärger gehabt.", "Gar nicht schlecht.", "Finden Fehler schnell.", "Probleme wurden sofort gelöst.",
+                 "Hat Schwachstellen gefunden.", "Läuft problemlos.", "Ohne größere Verzögerungen geliefert.", "Sehr zuverlässig."):
+        assert not topics.is_critical(fine), fine
+
+
+def test_notizen_ohne_kompetenz_bleiben_draussen(client):
+    a, b = create(client, Name="A").json(), create(client, Name="B").json()
+    save(client, [*table(client)["attributes"], {"name": "Beschreibung", "type": "text"}])
+    texts = ["Erste Notiz", "Kunde seit 2015.", "Hat Interesse an unserem Projekt.", "Angebot kam zu spät.", "Betreiben Kubernetes, leider unzuverlässig."]
+    note(client, a["id"], "\n".join(texts))
+    client.put(f"/api/partners/{b['id']}", json={"version": b["version"], "values": {ids(client)["Beschreibung"]: "Bau von Satelliten."}}, headers=USER)
+    items = radar(client)["items"]
+    assert {i["partner_id"] for i in items if i["sentence"] in texts} == {a["id"]}  # Notizen zählen nur beim eigenen Partner
+    assert [(found(client)[t] is not None, next(i["caveat"] for i in items if i["sentence"] == t)) for t in texts] == [
+        (False, False), (False, False), (False, False), (False, True), (True, True)]
+
+
 def test_quellen(client):
     p = create(client, Name="A").json()
     note(client, p["id"], f"{TRAINING} Jana meldet sich wegen Termin.")
@@ -90,9 +111,9 @@ def test_korrektur_gilt_fuer_alle_und_verschwindet_mit_dem_satz(client):
     changed = client.get("/api/radar", headers=ADMIN).json()["items"][0]
     assert (changed["topic"], changed["caveat"], changed["corrected"], changed["unsure"]) == (other, True, True, False)
     assert client.post("/api/radar/undo", json=ref(item), headers=USER).json()["items"][0] == item
-    client.post("/api/radar/correct", json=ref(item, topic=None, caveat=True), headers=USER)
+    client.post("/api/radar/correct", json=ref(item, topic=None, caveat=True), headers=USER)  # Kritik am Partner insgesamt
     changed = radar(client)["items"][0]
-    assert changed["topic"] is None and not changed["caveat"] and changed["corrected"]
+    assert changed["topic"] is None and changed["caveat"] and changed["corrected"]
     client.put(f"/api/notes/{n['id']}", json={"revision": 1, "text": "Super Kompetenzen in KI."}, headers=USER)
     assert not radar(client)["items"][0]["corrected"] and corrections() == 0
 
