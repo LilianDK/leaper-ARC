@@ -156,16 +156,22 @@ is kept as a removed attribute and can be restored.
 
 The tab “Radar” shows which partner has skills in which topic. Topics are the sectors, tiers are the rings, with platinum on the inside.
 The app splits notes and all text attributes with “Beschreibung” in their name into sentences and assigns every sentence to a topic. Clicking
-a dot shows the sentences behind it. Filled means: backed by a note; empty: only in the description; dashed: a sentence
+a dot shows the sentences behind it; other sentences about the same partner are folded below. Filled means: backed by a note; empty: only in the description; dashed: a sentence
 mentions a reservation such as “no real know-how”.
 
 - **Topics** are managed by admins directly in the tab, three to twelve, each with a list of keywords. Eight are provided as a suggestion.
   Abbreviations and technical terms that are common in your organisation belong in the keywords.
 - **Correcting** is open to all signed-in users, and it applies to everyone. A correction is attached to the exact sentence and disappears when it is
   changed or deleted. Only a checksum of the sentence is stored, neither the text nor who made the correction.
+- **Notes** always count only for the partner they belong to, and only if they say something about its skills. They therefore have to match a
+  topic more clearly than descriptions. A note that is left out can be assigned by hand, as long as the partner has at least one dot.
+- **Negative notes** put a small red exclamation mark at the top right of the dot. If the criticism belongs to a topic, it marks that dot only,
+  otherwise all dots of the partner. The app recognises it by a list of words, so it misses irony and paraphrases; “Negative” at the sentence
+  corrects it for everyone.
 - **Arrangements** such as appointments, invoices and phone calls are left out. Names of the people at the partner do not count.
 - **Accuracy:** Of 32 invented sentences that were not known during development, 23 were assigned to the right topic; of 12 arrangements,
-  11 were left out. Uncertain assignments are marked. The app recognises reservations only by a short list of words.
+  11 were left out. Of 15 further critical notes the word list recognised 9, and it marked 1 of 15 harmless ones by mistake; the words missing
+  there have since been added in part. Uncertain assignments are marked. The app recognises reservations only by a short list of words.
 
 The evaluation runs in the app, without a language model and without access to the outside. It compares words with the keywords using
 word vectors that are included as a file (`app/vectors`, around 5 MB). They come from the “Explosion fastText Vectors” (CC0) of the

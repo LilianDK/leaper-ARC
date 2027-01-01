@@ -1,0 +1,12 @@
+2027-01-01
+
+Der Radar geht mit Notizen genauer um und zeigt Kritik.
+
+Als Nutzer möchte ich beim Klick auf einen Punkt nur die Sätze zu diesem Thema sehen, damit klar ist, worauf er beruht.
+- Weitere Sätze zum selben Partner stehen eingeklappt darunter.
+- Notizen ohne Aussage zu Kompetenzen kommen nicht mehr in den Radar. Von Hand lassen sie sich weiter zuordnen.
+
+Als Nutzer möchte ich negative Notizen sofort erkennen, damit ich vor einem Gespräch Bescheid weiß.
+- Ein kleines rotes Ausrufezeichen steht oben rechts am Punkt.
+- Betrifft die Kritik kein bestimmtes Thema, steht es an allen Punkten des Partners.
+- Liegt die App falsch, lässt sich das am Satz mit „Negativ“ ändern. Das gilt für alle.

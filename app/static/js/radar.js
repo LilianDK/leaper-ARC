@@ -20,6 +20,8 @@ let places = null;      // Plätze der Punkte beim letzten Zeichnen
 let playing = null;     // Zeitgeber beim Abspielen
 let allEvents = false;
 let partnerId = null;   // Partner im Bereich rechts
+let pointTopic = null;  // Thema des angeklickten Punkts, null = aus der Liste der Veränderungen gewählt
+let othersOpen = false; // übrige Sätze des Partners aufgeklappt
 let topicId = null;     // hervorgehobenes Thema
 let busy = false;
 
@@ -34,17 +36,23 @@ function compareDay() {
   return from < history.first ? history.first : from;
 }
 
+/** Partner mit einer negativen Notiz, die kein Thema betrifft, sondern den Partner insgesamt. */
+const criticized = () => new Set($("radar-source").value === "text" ? []
+  : radar.items.filter((i) => isGeneral(i) && (!i.since || dayOf(i.since) <= shownDay())).map((i) => i.partner_id));
+const isGeneral = (item) => item.topic === null && item.caveat && item.note_id !== null;
+
 /** moving: Die Punkte gleiten von ihrem letzten Platz an den neuen. */
 function drawRadar(moving = false) {
   if (!radar) return;
   const term = $("radar-search").value.trim().toLowerCase(), now = history.tiers(shownDay()), from = compareDay();
   const place = new Map(radar.topics.map((t, i) => [t.id, i]));
   const { found, gone } = from ? history.changes(from, shownDay(), $("radar-source").value) : { found: new Map(), gone: [] };
-  const old = from && history.tiers(from);
+  const old = from && history.tiers(from), general = criticized();
   const dot = (e, { rank, name }, kind, state, change = {}) => {
-    const topic = place.get(e.topic), who = label(e.partner), text = `${who} ${numberOf(e.partner)} ${radar.topics[topic].name}${e.text}`.toLowerCase();
-    return { id: e.id, topic, ring: rank, kind, number: String(e.partner), label: `${who}: ${radar.topics[topic].name}, ${name}, ${state}`,
-      dim: !text.includes(term) || (topicId !== null && topicId !== e.topic), selected: e.partner === partnerId, ...change };
+    const topic = place.get(e.topic), who = label(e.partner), critical = kind !== "gone" && (e.critical || general.has(e.partner)), text = `${who} ${numberOf(e.partner)} ${radar.topics[topic].name}${e.text}`.toLowerCase();
+    return { id: e.id, topic, ring: rank, kind, critical, number: String(e.partner),
+      label: `${who}: ${radar.topics[topic].name}, ${name}, ${state}${critical ? ", negative Notiz" : ""}`,
+      dim: !text.includes(term) || (topicId !== null && topicId !== e.topic), selected: e.partner === partnerId && (pointTopic === null || pointTopic === e.topic), sibling: e.partner === partnerId, ...change };
   };
   // Partner, die inzwischen jemand anders angelegt hat, kennt die Tabelle noch nicht
   const dots = [...entries().filter((e) => now.has(e.partner)).map((e) => dot(e, now.get(e.partner), e.kind, KINDS[e.kind], found.get(e.id))),
@@ -111,12 +119,24 @@ function evidence(item, i) {
   const hint = item.corrected ? `Von Hand zugeordnet · <button class="link" type="button" data-undo="${i}">Zurücksetzen</button>`
     : item.unsure ? "Zuordnung unsicher, bitte prüfen" : "";
   const options = radar.topics.map((t) => `<option value="${t.id}" ${t.id === item.topic ? "selected" : ""}>${esc(t.name)}</option>`).join("");
-  return `<article class="evidence ${item.note_id === null ? "" : "from-note"}${item.topic === null ? " unused" : ""}">
+  return `<article class="evidence ${item.note_id === null ? "" : "from-note"}${item.topic === null && !isGeneral(item) ? " unused" : ""}">
     <p>${esc(item.sentence)}</p>
     <div class="evidence-origin">${esc(origin)}</div>
     <div class="evidence-tools"><select class="input" data-topic="${i}" aria-label="Thema" ${busy ? "disabled" : ""}>${options}<option value="" ${item.topic === null ? "selected" : ""}>Nicht im Radar</option></select>
-      <label class="graph-option"><input type="checkbox" data-caveat="${i}" ${item.caveat ? "checked" : ""} ${busy || item.topic === null ? "disabled" : ""}> Vorbehalt</label></div>
+      <label class="graph-option"><input type="checkbox" data-caveat="${i}" ${item.caveat ? "checked" : ""} ${busy || (item.topic === null && item.note_id === null) ? "disabled" : ""}> ${item.note_id === null ? "Vorbehalt" : "Negativ"}</label></div>
     ${hint ? `<div class="evidence-origin">${hint}</div>` : ""}</article>`;
+}
+
+/** Sätze zum angeklickten Punkt, die übrigen des Partners eingeklappt darunter. items: [[Satz, Stelle in radar.items]] */
+function sentences(items) {
+  const cards = (list) => list.map(([item, i]) => evidence(item, i)).join("");
+  const topic = radar.topics.find((t) => t.id === pointTopic);
+  if (!topic) return cards(items);
+  const own = items.filter(([item]) => item.topic === topic.id), general = items.filter(([item]) => isGeneral(item));
+  const others = items.filter(([item]) => item.topic !== topic.id && !isGeneral(item));
+  return `<h3 translate="no">${esc(topic.name)}</h3>${cards(own) || '<p class="hint">Zu diesem Punkt gibt es keinen Satz mehr.</p>'}
+    ${general.length ? `<h3>Kritik am Partner insgesamt</h3>${cards(general)}` : ""}
+    ${others.length ? `<details class="other-evidence" ${othersOpen ? "open" : ""}><summary>Weitere Sätze zu diesem Partner (${others.length})</summary>${cards(others)}</details>` : ""}`;
 }
 
 function renderDetail() {
@@ -127,7 +147,7 @@ function renderDetail() {
   const events = history.events.filter((e) => e.partner === partnerId && e.day <= shownDay());
   $("radar-detail").innerHTML = `<h2>${esc(label(partnerId))}</h2>
     <p class="hint">${numberOf(partnerId)} ${tierHtml(history.tiers(shownDay()).get(partnerId))} <button class="link" type="button" data-show="${partnerId}">In der Tabelle zeigen</button></p>
-    ${items.map(([item, i]) => evidence(item, i)).join("")}
+    ${sentences(items)}
     <h3>Verlauf</h3>${events.length ? eventList(events, false) : '<p class="hint">Noch keine Veränderung erfasst.</p>'}
     ${items.some(([item]) => !item.since) ? '<p class="hint">Seit wann ältere Sätze gelten, ist nicht bekannt. Sie stehen von Anfang an im Radar.</p>' : ""}`;
 }
@@ -181,7 +201,10 @@ export function openRadar() {
 }
 
 function select(id) {
-  partnerId = Number(id.split("-")[0]);
+  const [partner, topic] = id.split("-").map(Number);
+  partnerId = partner;
+  pointTopic = topic ?? null;
+  othersOpen = false;
   drawRadar();
   renderDetail();
   $("radar").querySelector(`[data-dot="${id}"]`)?.focus({ preventScroll: true });
@@ -215,9 +238,10 @@ export function initRadar(showPartner) {
     $("radar-coverage").querySelector(`[data-cover="${id}"]`).focus({ preventScroll: true });
   });
   const detail = $("radar-detail");
+  detail.addEventListener("toggle", (e) => { othersOpen = e.target.open; }, true);  // bleibt beim Korrigieren offen
   detail.addEventListener("change", (e) => {
     const { topic, caveat } = e.target.dataset, item = radar.items[topic ?? caveat];
-    const wanted = topic === undefined ? { topic: item.topic, caveat: e.target.checked } : { topic: Number(e.target.value) || null, caveat: item.caveat };
+    const wanted = topic === undefined ? { topic: item.topic, caveat: e.target.checked } : { topic: Number(e.target.value) || null, caveat: item.caveat && e.target.value !== "" };
     run(() => api.correctRadar({ partner_id: item.partner_id, key: item.key, ...wanted }));
   });
   detail.addEventListener("click", (e) => {

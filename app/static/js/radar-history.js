@@ -24,11 +24,12 @@ function build(radar) {
 
 const active = (day) => (x) => (x.since === null || x.since <= day) && day < x.until;
 
-/** Ein Eintrag je Partner und Thema. Ein Vorbehalt geht vor, danach zählt eine Notiz mehr als die Beschreibung. */
+/** Ein Eintrag je Partner und Thema. critical: Eine Notiz dazu ist negativ. Ein Vorbehalt geht vor, danach zählt eine Notiz mehr als die Beschreibung. */
 function group(spans) {
   const found = new Map();
   for (const s of spans) {
-    const id = `${s.partner}-${s.topic}`, e = found.get(id) ?? { id, partner: s.partner, topic: s.topic, kind: "claimed", text: "" };
+    const id = `${s.partner}-${s.topic}`, e = found.get(id) ?? { id, partner: s.partner, topic: s.topic, kind: "claimed", critical: false, text: "" };
+    if (s.caveat && s.note) e.critical = true;
     if (s.caveat) e.kind = "caveat";
     else if (s.note && e.kind === "claimed") e.kind = "proven";
     e.text += ` ${s.sentence}`;
