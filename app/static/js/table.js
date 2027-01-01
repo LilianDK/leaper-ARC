@@ -6,8 +6,9 @@ import { attributeOf, columnCount, state } from "./state.js";
 import { isEmpty, plain } from "./format.js";
 import { clearNotice, showError } from "./notice.js";
 import { noteMatches } from "./notes.js";
+import { closePartner, editPartner, initPartnerWindow, isPartnerOpen, openPartner, renderPartner } from "./partner-window.js";
 import { renderReviewCount } from "./review.js";
-import { closePanel, isOpen, onPanelEvent, panelRow, togglePanel } from "./shares.js";
+import { closePanel, isOpen, onPanelEvent, openPanel, panelRow, togglePanel } from "./shares.js";
 import { actions as editActions, editRow, initEditing, isEdited, isEditing, isEditingNew, startEdit, stopEdit } from "./table-edit.js";
 import { partnerRow } from "./table-row.js";
 import { tiers } from "./tiers.js";
@@ -100,6 +101,7 @@ export function renderTable() {
   renderReviewCount();
   $("partner-add").disabled = isEditing() || !state.attributes.length;
   for (const button of exportButtons()) button.disabled = !state.partners.length;
+  renderPartner(tier);
 }
 
 export async function loadTable() {
@@ -137,13 +139,27 @@ function edit(partner) {
   startEdit(partner);
 }
 
+/** Konzern auf- oder zuklappen. Aus dem Fenster heraus geht es in der Tabelle weiter. */
+function showGroup(id) {
+  deleting = null;
+  if (isPartnerOpen()) { closePartner(); openPanel(id); } else togglePanel(id);
+  renderTable();
+}
+
+function openWindow(id) {
+  openPartner(id);
+  renderPartner(tier);
+}
+
 const actions = {
   ...editActions,
+  open: openWindow,
+  "edit-window": editPartner,
   edit: (id) => edit(partnerOf(id)),
   ask: (id) => { deleting = id; renderTable(); },
   keep: () => { deleting = null; renderTable(); },
   delete: remove,
-  group: (id) => { deleting = null; togglePanel(id); renderTable(); },
+  group: showGroup,
   reload: () => loadTable().catch(showError),
 };
 
@@ -153,15 +169,25 @@ async function exportFile(format) {
   } catch (err) { showError(err); }
 }
 
+function onAction(e) {
+  const button = e.target.closest("button[data-act]");
+  if (button && actions[button.dataset.act]) actions[button.dataset.act](Number(button.dataset.id));
+}
+
 export function initTable() {
   const body = $("partner-rows");
   initEditing(renderTable);
+  initPartnerWindow(renderTable);
   body.addEventListener("click", (e) => {
     const folded = e.target.closest("[data-fold]");
     if (folded) fold(Number(folded.dataset.fold), folded.closest("tr"));
-    const button = e.target.closest("button[data-act]");
-    if (button && actions[button.dataset.act]) actions[button.dataset.act](Number(button.dataset.id));
+    onAction(e);
+    const row = e.target.closest("tr[data-partner]");
+    // Knöpfe, Links und die Spalte mit den Aktionen behalten ihre Aufgabe. Wer Text markiert, will kein Fenster
+    if (!row || isEditing() || e.target.closest("button, a, td.actions") || !getSelection().isCollapsed) return;
+    openWindow(Number(row.dataset.partner));
   });
+  $("partner").addEventListener("click", onAction);
   // Kurz vor dem Ende der Tabelle die nächsten Zeilen holen
   new IntersectionObserver(([end]) => { if (end.isIntersecting) showMore(); }, { rootMargin: "800px" }).observe($("table-more"));
   for (const type of ["click", "change", "submit"]) body.addEventListener(type, (e) => onPanelEvent(e, renderTable));

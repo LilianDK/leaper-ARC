@@ -68,6 +68,24 @@
   <p id="release-build" class="release-build"></p>
 </dialog>
 
+<dialog id="partner" class="releases partner" aria-labelledby="partner-title">
+  <div class="releases-head">
+    <h2 id="partner-title" translate="no"></h2>
+    <span id="partner-number" class="partner-number" translate="no"></span>
+    <span id="partner-tier"></span>
+    <button id="partner-close" class="icon" type="button" title="Schließen" aria-label="Schließen">✕</button>
+  </div>
+  <div id="partner-fields" class="partner-fields"></div>
+  <div id="partner-msg" class="msg" role="alert"></div>
+  <div class="panel-foot">
+    <span class="changed">Geändert: <span id="partner-changed" translate="no"></span></span>
+    <span class="spacer"></span>
+    <button id="partner-edit" class="primary" type="button" data-act="edit-window">Bearbeiten</button>
+    <button id="partner-cancel" class="ghost" type="button" data-act="cancel" hidden>Abbrechen</button>
+    <button id="partner-save" class="primary" type="button" data-act="save" hidden>Speichern</button>
+  </div>
+</dialog>
+
 <dialog id="notes" class="releases notes" aria-labelledby="note-title">
   <div class="releases-head">
     <h2 id="note-title">Notizen</h2>

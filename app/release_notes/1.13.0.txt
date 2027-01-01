@@ -1,0 +1,8 @@
+2027-01-01
+
+Ein Klick auf eine Zeile der Tabelle öffnet jetzt ein Fenster mit allen Feldern des Geschäftspartners.
+
+Als Nutzer möchte ich alle Angaben zu einem Geschäftspartner auf einen Blick sehen, damit ich in der breiten Tabelle nicht seitlich scrollen muss.
+- Das Fenster zeigt auch Konzern, Dokumente und Notizen. Von dort geht es mit einem Klick weiter.
+- „Bearbeiten“ im Fenster ändert alle Felder untereinander.
+- Der Knopf „Bearbeiten“ am Ende der Zeile funktioniert wie bisher direkt in der Tabelle.

@@ -122,13 +122,15 @@ function onSubmit(e) {
 export function initNotes(changed) {
   onChange = changed;
   const dialog = $("notes"), list = $("note-list");
-  $("partner-rows").addEventListener("click", (e) => {
-    const button = e.target.closest("[data-notes]");
-    if (!button) return;
-    show(Number(button.dataset.notes));
-    render();
-    dialog.showModal();
-  });
+  for (const root of [$("partner-rows"), $("partner-fields")]) {
+    root.addEventListener("click", (e) => {
+      const button = e.target.closest("[data-notes]");
+      if (!button) return;
+      show(Number(button.dataset.notes));
+      render();
+      dialog.showModal();
+    });
+  }
   $("note-close").addEventListener("click", () => dialog.close());
   $("note-search").addEventListener("input", render);
   $("note-all").addEventListener("change", (e) => { everywhere = e.target.checked; editing = deleting = null; render(); });

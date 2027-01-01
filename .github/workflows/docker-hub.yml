@@ -3,7 +3,7 @@
 #   DOCKERHUB_USERNAME  Docker-Hub-Benutzername (optional, Standard siehe env unten)
 #   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write").
 #                       Damit meldet sich der Workflow auch bei dhi.io an, dort liegen die gehärteten Basis-Images
-# Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.9.0 (Tag "1.9.0").
+# Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.13.0 (Tag "1.13.0").
 # Danach schreibt er Image-Namen und Tag in charts/leaper-arc/values-prod.yaml -> Argo CD synct (GitOps).
 # Vor dem Hochladen laufen die Tests noch einmal im fertigen Image, unter denselben Einschränkungen wie im Cluster.
 # Pull Requests aus Forks bekommen keine Secrets, dort laufen nur die Tests.
